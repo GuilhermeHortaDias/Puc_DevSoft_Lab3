@@ -2,11 +2,11 @@
 
 [Contexto e integrantes](README.md)
 
-## Entrega atual — Lab04S01 / primeira entrega do laboratório 4
+## Entrega atual — Release 02 / Sprint 1 / Lab04S01
 
 **[Diagramas de sequência, visão geral de interação e correspondência com o código](docs/modelagem/interacoes.md)**
 
-A seção 4.4 do [enunciado do laboratório 4](LABORATORIO_4_LAB_DESENVOLVIMENTO_DE_SOFTWARE%20%281%29.pdf) exige os diagramas UML e os casos de uso restantes. A entrega contém oito diagramas de sequência (UC01–UC12), um diagrama de visão geral de interação e a rastreabilidade para os fluxos já implementados no backend/React. Fontes PlantUML e exportações SVG/PNG estão em `docs/modelagem/diagramas/`. A compilação e as verificações básicas desta etapa não substituem a campanha completa de testes.
+A seção 4.4 do [enunciado do laboratório 4](LABORATORIO_4_LAB_DESENVOLVIMENTO_DE_SOFTWARE%20%281%29.pdf) exige os diagramas UML e os casos de uso restantes. A entrega, consolidada na branch **`Release_02`**, contém nove diagramas de sequência (UC01–UC12 e manutenção dos cadastros), um diagrama de visão geral de interação e a rastreabilidade para os fluxos implementados no backend/React. Fontes PlantUML e exportações SVG/PNG estão em `docs/modelagem/diagramas/`. A [conferência básica e o roteiro de demonstração](README.md#conferência-básica-da-release-02--sprint-1) registram os limites desta etapa; a campanha completa de testes fica para depois.
 
 Implantação na nuvem e diagrama de implantação ficam para Lab04S02; a análise crítica e as refatorações de outro projeto, para Lab04S03.
 
@@ -33,7 +33,7 @@ Este é o material para revisar com o grupo, entregar na disciplina e usar como 
 
 Cada documento de diagrama contém sua imagem e os links para a fonte `.puml` e as exportações SVG/PNG.
 
-## Persistência e aplicação — Lab03S02 e Lab03S03
+## Aplicação atual e base de persistência
 
 | Entregável | O que contém | Abrir |
 | --- | --- | --- |

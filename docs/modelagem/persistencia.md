@@ -22,6 +22,10 @@ Há uma tabela `movimentacao`, discriminada por `tipo`; não há tabelas separad
 
 Services usam bloqueio pessimista nas contas, em ordem de UUID quando envolvem duas contas, revalidam saldo e confirmam **conta(s), movimentação e notificações na mesma transação**. Saldo não pode ficar negativo. A coluna de versão permanece como controle adicional de alteração da conta.
 
+`MoedasService.consultar` usa transação somente leitura com `REPEATABLE_READ`, para consultar saldo e movimentos a partir do mesmo snapshot. Uma movimentação que confirme durante a consulta aparecerá integralmente na próxima atualização. Envios e resgates mantêm o isolamento padrão e os bloqueios pessimistas descritos acima.
+
+Os DTOs de envio, resgate e publicação de vantagem têm Bean Validation na API e nos services. `VantagemEntrada` recebe os campos multipart; o conteúdo e os limites da foto continuam validados por `CatalogoService`. No React, o comando financeiro é guardado em `sessionStorage` antes do envio. Timeout ou resposta sem confirmação conservam o mesmo UUID para recuperação; uma falha na limpeza local não desfaz uma resposta de sucesso recebida.
+
 A unicidade `(solicitante_id, requisicao_id)` protege contra repetição de comando. Um índice único parcial em `(destino_id, ano, semestre)`, para `CREDITO_SEMESTRAL`, impede crédito duplicado. Nesse registro, o solicitante é o professor creditado e a requisição usa UUID determinística para professor/período, sem criar usuário técnico. O crédito soma 1.000 ao saldo existente; não zera a conta. O bean interno executa na inicialização e em janeiro/julho, usa `America/Sao_Paulo` para ano/semestre e contempla professor que ingressa no semestre corrente. Não existe endpoint público para esse processamento.
 
 ## Notificações e SMTP

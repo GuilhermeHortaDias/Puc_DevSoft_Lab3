@@ -1,4 +1,4 @@
-# Sequência e visão geral de interação — Lab04S01
+# Release 02 — Sprint 1: sequência e visão geral de interação (Lab04S01)
 
 [Sumário](../../SUMARIO.md) · [Casos de uso](casos-de-uso.md) · [Requisitos e decisões](requisitos.md)
 
@@ -120,7 +120,9 @@ Detalha os CRUDs preservados da Release 01. Aluno e empresa consultam, editam e 
 
 ## Conferência e apresentação
 
-Verificações concluídas nesta entrega: sintaxe PlantUML dos nove diagramas, exportações SVG/PNG, links locais da documentação, build Java com testes ignorados, build React, lint e formatação. Todas passaram. A campanha completa de testes e a demonstração com PostgreSQL/SMTP devem ser realizadas na etapa de testes definida pelo grupo. Compilar não comprova todos os critérios de aceitação em execução.
+Verificações concluídas em 18/11/2026: sintaxe PlantUML dos dez diagramas (nove sequências e DVI01), exportações SVG/PNG, revisão das imagens alteradas, links locais, build Java com testes ignorados, build React, lint e formatação. Também passou uma conferência básica com PostgreSQL temporário e SMTP local: autenticação dos perfis, CSRF, validação de vantagens, crédito, envio, resgate, idempotência e três emails com o cupom compartilhado. No navegador, a recuperação de uma resposta perdida após recarga preservou o saldo e o resgate original. Ambiente, comandos e roteiro de demonstração estão no [README](../../README.md#conferência-básica-da-release-02--sprint-1).
+
+Essas verificações não substituem a campanha completa de testes, que permanece para a etapa posterior definida pelo grupo. Não houve implantação na nuvem nesta sprint.
 
 Para apresentar: abrir DVI01 para explicar os três tipos de disparo; mostrar DS04 e DS06 para justificar transações e idempotência; mostrar DS08 para separar confirmação financeira de entrega de email; usar a tabela de rastreabilidade para localizar os demais casos no código. Os comandos de execução, verificação e atualização dos diagramas ficam no [README](../../README.md).
 

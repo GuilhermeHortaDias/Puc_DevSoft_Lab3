@@ -37,7 +37,7 @@ Estas decisões fazem parte da proposta atual e podem ser revisadas pelo grupo. 
 | D02 | Quantidade/custo são inteiros positivos; aluno inicia com zero moedas; envio e resgate não podem deixar saldo negativo. |
 | D03 | Empresa possui nome e email como dados mínimos; login é único e senha é armazenada como hash. |
 | D04 | Bean interno dispara crédito na inicialização e em janeiro/julho; semestre calculado em America/Sao_Paulo. Professor ingressante recebe o semestre corrente; cada conta recebe no máximo um crédito por ano/semestre. Não há endpoint público ou administrador. |
-| D05 | Envio confirma débito, crédito, movimentação e notificação juntos; resgate confirma débito, movimentação com cupom e duas notificações juntos. Contas usam bloqueio pessimista em ordem de UUID; comando é único por solicitante/requisicaoId. |
+| D05 | Envio confirma débito, crédito, movimentação e notificação juntos; resgate confirma débito, movimentação com cupom e duas notificações juntos. Contas usam bloqueio pessimista em ordem de UUID; comando é único por solicitante/requisicaoId. A consulta de saldo/extrato usa REPEATABLE_READ. React guarda o comando antes do envio e conserva sua identificação quando não recebe confirmação. |
 | D06 | Código de cupom é único e fica na movimentação de resgate, junto ao custo debitado e à descrição histórica. Não há entidade separada de cupom. |
 | D07 | Intenção de email é persistida na mesma transação da movimentação. Worker usa JavaMailSender após commit e repete apenas o envio, preservando moedas e cupom; Mailpit local e SMTP externo por ambiente. |
 | D08 | Empresa pode concluir cadastro sem vantagem inicial e cadastrar suas ofertas após autenticar-se. |

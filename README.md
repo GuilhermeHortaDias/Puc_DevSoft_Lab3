@@ -16,7 +16,16 @@ A aplicação implementa os cadastros de aluno/empresa, o acesso dos três perfi
 
 **[Abrir os entregáveis e a aplicação no SUMÁRIO](SUMARIO.md).**
 
-**Entrega atual: [Lab04S01 — sequência e visão geral de interação](docs/modelagem/interacoes.md)**, primeira etapa da Release 02 no [enunciado do laboratório 4](LABORATORIO_4_LAB_DESENVOLVIMENTO_DE_SOFTWARE%20%281%29.pdf). Inclui oito diagramas de sequência, visão geral UML e correspondência dos casos de uso UC01–UC12 com a implementação existente. A implantação na nuvem pertence à etapa seguinte.
+**Entrega atual: Release 02 — Sprint 1 (Lab04S01), na branch `Release_02`.** A seção 4.4 do [enunciado](LABORATORIO_4_LAB_DESENVOLVIMENTO_DE_SOFTWARE%20%281%29.pdf) pede os diagramas de sequência, a visão geral de interação UML e a implementação dos casos de uso restantes. A [modelagem de interações](docs/modelagem/interacoes.md) reúne nove sequências (DS01–DS09), a visão geral (DVI01) e a correspondência com UC01–UC12. DS09 detalha também a manutenção dos cadastros preservados da Release 01.
+
+| Entrega da sprint | Onde conferir |
+| --- | --- |
+| Sequências e visão geral UML, com fontes editáveis e imagens | [Interações e rastreabilidade](docs/modelagem/interacoes.md) |
+| Professor, crédito semestral, reconhecimento e extrato | [Serviços de mérito](backend/src/main/java/br/pucminas/moedaestudantil/merito/) e [área da conta](frontend/src/ContaArea.tsx) |
+| Vantagens com foto, resgate, cupom e emails | [Serviços de mérito](backend/src/main/java/br/pucminas/moedaestudantil/merito/) e [área de vantagens](frontend/src/VantagensArea.tsx) |
+| Cadastros existentes e separação entre requisitos e decisões | [Requisitos e decisões](docs/modelagem/requisitos.md) |
+
+Os casos de uso já estavam implementados na base da branch. Esta consolidação completa sua modelagem e corrige a validação de vantagens, a consistência de saldo/extrato e a recuperação de confirmações de moedas no navegador. Implantação na nuvem e diagrama de implantação pertencem à **Sprint 2 (Lab04S02)**; avaliação de outro projeto, à **Sprint 3 (Lab04S03)**.
 
 [Relatório da sprint 1](docs/entrega-sprint-1/Lab03S01-Sistema-de-Moeda-Estudantil.pdf) · [Roteiro da sprint 1](docs/entrega-sprint-1/ROTEIRO_APRESENTACAO.md). Esses arquivos preservam a entrega histórica da primeira etapa; os modelos atuais ficam em `docs/modelagem/`.
 
@@ -92,6 +101,20 @@ npm run lint
 npm run format:check
 ```
 
+### Conferência básica da Release 02 — Sprint 1
+
+Em 18/11/2026, passaram: pacote Java com `-DskipTests`, build React, lint, formatação, sintaxe/exportação UML e links locais desta entrega. A compilação Java usou JDK 25 com alvo Java 21; o frontend usou Node 24. A verificação básica executou a API com PostgreSQL 18 temporário e SMTP local de captura, sem alterar a base de desenvolvimento nem entregar emails externos. O ambiente Docker documentado continua usando PostgreSQL 17.11.
+
+Foram conferidos os três perfis, CSRF, campos obrigatórios de vantagens, crédito inicial, envio, resgate, repetição do mesmo comando e emails com cupom. No navegador, uma resposta de resgate foi suprimida após confirmação no servidor: recarregar a página e confirmar novamente recuperou o cupom sem outro débito. **Não foram executadas as suítes completas de integração ou E2E**, reservadas para a etapa posterior de testes.
+
+Para demonstrar o fluxo em uma base local nova, com o ambiente iniciado:
+
+1. Cadastre aluno e empresa pela interface; use PUC Minas para o aluno. Entre como empresa e publique uma vantagem com foto e custo de 30 moedas.
+2. Entre com o professor institucional; confira as 1.000 moedas e envie 120 ao aluno, preenchendo o motivo. O saldo do professor passa a 880.
+3. Entre como aluno; confira o recebimento e o motivo no extrato. Resgate a vantagem de 30 moedas: o saldo passa a 90 e o cupom aparece na confirmação e no extrato.
+4. Abra o Mailpit e confira um email de reconhecimento e dois emails de resgate, estes com o mesmo código. Use DS04, DS06 e DS08 para explicar a transação e o envio posterior.
+5. Mostre Meu cadastro e DS09 para explicar que editar/inativar é uma ação do próprio titular e que o histórico é preservado. Abra DVI01 para relacionar os fluxos humanos aos jobs internos.
+
 ## Atualizar os diagramas UML
 
 As fontes e imagens ficam em `docs/modelagem/diagramas/`, incluindo as sequências e a visão geral de interação da Lab04S01. Na raiz, com PowerShell e Java disponíveis:
@@ -108,7 +131,7 @@ java -Djava.awt.headless=true -jar .tools/plantuml-java8-1.2026.8.jar -charset U
 java -Djava.awt.headless=true -jar .tools/plantuml-java8-1.2026.8.jar -charset UTF-8 -failfast2 -tpng docs/modelagem/diagramas/sequencia-*.puml docs/modelagem/diagramas/visao-geral-interacao.puml
 ```
 
-Esses nove diagramas dispensam Graphviz. A renderização dos demais modelos existentes pode exigir Graphviz instalado.
+Esses dez diagramas (nove sequências e uma visão geral) dispensam Graphviz. A renderização dos demais modelos existentes pode exigir Graphviz instalado.
 
 ## Emails
 
@@ -137,7 +160,7 @@ Para entrega externa, configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PAS
 
 Cadastro recebe `{ login, senha, dados }`; atualização recebe apenas `dados`. Campos e restrições estão em `CadastrosDtos.java`. Sucesso no cadastro retorna `201` e `Location`; inativação retorna `204`; validação `400`; ausência de sessão `401`; acesso indevido/CSRF `403`; duplicidade `409`. A [documentação de persistência](docs/modelagem/persistencia.md) registra as decisões e limitações.
 
-Envio/resgate usam `requisicaoId` UUID: repetir o mesmo comando retorna o registro original; reutilizar a identificação para outro comando gera conflito. A foto precisa ser PNG/JPEG válido de até 2 MB e 8 megapixels. O valor resgatado e a descrição da vantagem são preservados no histórico.
+Envio/resgate usam `requisicaoId` UUID: repetir o mesmo comando retorna o registro original; reutilizar a identificação para outro comando gera conflito. A interface guarda a identificação antes do pedido e a conserva em falhas de conexão, timeout ou resposta sem confirmação; uma nova tentativa usa o mesmo comando. A foto precisa ser PNG/JPEG válido de até 2 MB e 8 megapixels. O multipart de vantagens é validado pelo DTO `VantagemEntrada` na API e no service. O valor resgatado e a descrição da vantagem são preservados no histórico. A consulta de saldo/extrato usa uma única visão consistente do banco.
 
 ## Entrega local da Sprint 2
 
