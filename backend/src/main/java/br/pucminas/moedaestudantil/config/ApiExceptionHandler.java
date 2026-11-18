@@ -1,5 +1,6 @@
 package br.pucminas.moedaestudantil.config;
 
+import jakarta.validation.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -21,6 +22,16 @@ public class ApiExceptionHandler {
     ResponseEntity<ErroSaida> validacao(MethodArgumentNotValidException exception) {
         Map<String, String> campos = new LinkedHashMap<>();
         exception.getBindingResult().getFieldErrors().forEach(e -> campos.putIfAbsent(e.getField(), e.getDefaultMessage()));
+        return ResponseEntity.badRequest().body(new ErroSaida("Confira os campos informados.", campos));
+    }
+    @ExceptionHandler(ConstraintViolationException.class)
+    ResponseEntity<ErroSaida> validacaoService(ConstraintViolationException exception) {
+        Map<String, String> campos = new LinkedHashMap<>();
+        exception.getConstraintViolations().forEach(violacao -> {
+            String campo = "entrada";
+            for (var no : violacao.getPropertyPath()) campo = no.getName();
+            campos.putIfAbsent(campo, violacao.getMessage());
+        });
         return ResponseEntity.badRequest().body(new ErroSaida("Confira os campos informados.", campos));
     }
     @ExceptionHandler(ResponseStatusException.class)

@@ -4,7 +4,6 @@ import jakarta.validation.Valid;
 import org.springframework.http.*;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 import java.net.URI;
 import java.util.List;
 import java.util.UUID;
@@ -30,9 +29,8 @@ public class MeritoController {
     }
     @GetMapping("/vantagens") public List<VantagemSaida> vantagens(Authentication auth) { return catalogo.listar(auth.getName()); }
     @PostMapping(value = "/vantagens", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<VantagemSaida> cadastrar(Authentication auth, @RequestParam String descricao,
-                                                   @RequestParam long custo, @RequestPart MultipartFile foto) {
-        var vantagem = catalogo.cadastrar(auth.getName(), descricao, custo, foto);
+    public ResponseEntity<VantagemSaida> cadastrar(Authentication auth, @Valid @ModelAttribute VantagemEntrada entrada) {
+        var vantagem = catalogo.cadastrar(auth.getName(), entrada);
         return ResponseEntity.created(URI.create(vantagem.fotoUrl())).body(vantagem);
     }
     @GetMapping("/vantagens/{id}/foto") public ResponseEntity<byte[]> foto(Authentication auth, @PathVariable UUID id) {

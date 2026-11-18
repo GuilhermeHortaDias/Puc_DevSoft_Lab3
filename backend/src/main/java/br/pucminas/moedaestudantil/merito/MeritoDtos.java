@@ -1,6 +1,7 @@
 package br.pucminas.moedaestudantil.merito;
 
 import jakarta.validation.constraints.*;
+import org.springframework.web.multipart.MultipartFile;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -10,6 +11,8 @@ public final class MeritoDtos {
     public record ProfessorSaida(UUID id, String login, String nome, String cpf, String departamento,
                                   String instituicao, Long instituicaoId) {}
     public record AlunoResumo(UUID id, String nome, String curso) {}
+    public record VantagemEntrada(@NotBlank @Size(max = 2000) String descricao,
+                                  @NotNull @Positive Long custo, @NotNull MultipartFile foto) {}
     public record VantagemSaida(UUID id, UUID empresaId, String empresa, String descricao, long custo, String fotoUrl) {}
     public record FotoSaida(String tipo, byte[] bytes) {}
     public record EnvioEntrada(@NotNull UUID alunoId, @Positive long quantidade,

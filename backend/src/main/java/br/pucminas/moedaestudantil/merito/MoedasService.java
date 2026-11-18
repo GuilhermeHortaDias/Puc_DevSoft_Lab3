@@ -1,14 +1,19 @@
 package br.pucminas.moedaestudantil.merito;
 
 import br.pucminas.moedaestudantil.cadastro.*;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.*;
 import static br.pucminas.moedaestudantil.merito.MeritoDtos.*;
 
 @Service
+@Validated
 @Transactional(readOnly = true)
 public class MoedasService {
     private final UsuarioAtual atual;
@@ -24,13 +29,14 @@ public class MoedasService {
         this.atual = atual; this.contas = contas; this.movimentos = movimentos; this.professores = professores;
         this.alunos = alunos; this.vantagens = vantagens; this.notificacoes = notificacoes;
     }
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public ContaSaida consultar(String login) {
         var usuario = atual.exigir(login, "ALUNO", "PROFESSOR");
         var conta = contas.findByTitularId(usuario.getId()).orElseThrow();
         return new ContaSaida(conta.getSaldo(), movimentos.extrato(usuario.getId()).stream().map(m -> saida(m, usuario.getId())).toList());
     }
     @Transactional
-    public ExtratoSaida enviar(String login, EnvioEntrada entrada) {
+    public ExtratoSaida enviar(String login, @NotNull @Valid EnvioEntrada entrada) {
         var usuario = atual.exigir(login, "PROFESSOR");
         var anterior = movimentos.findBySolicitanteIdAndRequisicaoId(usuario.getId(), entrada.requisicaoId());
         if (anterior.isPresent()) return repetirEnvio(anterior.get(), entrada, usuario.getId());
@@ -60,7 +66,7 @@ public class MoedasService {
         return saida(movimento, usuario.getId());
     }
     @Transactional
-    public ExtratoSaida resgatar(String login, ResgateEntrada entrada) {
+    public ExtratoSaida resgatar(String login, @NotNull @Valid ResgateEntrada entrada) {
         var usuario = atual.exigir(login, "ALUNO");
         var anterior = movimentos.findBySolicitanteIdAndRequisicaoId(usuario.getId(), entrada.requisicaoId());
         if (anterior.isPresent()) return repetirResgate(anterior.get(), entrada, usuario.getId());

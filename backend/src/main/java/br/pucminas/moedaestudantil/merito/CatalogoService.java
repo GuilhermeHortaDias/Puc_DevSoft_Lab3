@@ -1,10 +1,12 @@
 package br.pucminas.moedaestudantil.merito;
 
 import br.pucminas.moedaestudantil.cadastro.EmpresaRepository;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.server.ResponseStatusException;
 import javax.imageio.ImageIO;
 import java.io.ByteArrayInputStream;
@@ -14,6 +16,7 @@ import java.util.UUID;
 import static br.pucminas.moedaestudantil.merito.MeritoDtos.*;
 
 @Service
+@Validated
 @Transactional(readOnly = true)
 public class CatalogoService {
     private final UsuarioAtual atual;
@@ -29,12 +32,10 @@ public class CatalogoService {
         return lista.stream().map(this::saida).toList();
     }
     @Transactional
-    public VantagemSaida cadastrar(String login, String descricao, long custo, MultipartFile arquivo) {
+    public VantagemSaida cadastrar(String login, @NotNull @Valid VantagemEntrada entrada) {
         var usuario = atual.exigir(login, "EMPRESA");
-        if (descricao == null || descricao.isBlank() || descricao.strip().length() > 2000 || custo <= 0) {
-            throw erro(HttpStatus.BAD_REQUEST, "Informe descrição de até 2.000 caracteres e custo inteiro positivo.");
-        }
-        if (arquivo == null || arquivo.isEmpty() || arquivo.getSize() > 2 * 1024 * 1024) {
+        var arquivo = entrada.foto();
+        if (arquivo.isEmpty() || arquivo.getSize() > 2 * 1024 * 1024) {
             throw erro(HttpStatus.BAD_REQUEST, "Adicione uma foto PNG ou JPEG de até 2 MB.");
         }
         try {
@@ -57,7 +58,7 @@ public class CatalogoService {
                 } finally { leitor.dispose(); }
             }
             var empresa = empresas.findById(usuario.getId()).orElseThrow();
-            return saida(vantagens.saveAndFlush(new Vantagem(empresa, descricao.strip(), custo, foto, tipo)));
+            return saida(vantagens.saveAndFlush(new Vantagem(empresa, entrada.descricao().strip(), entrada.custo(), foto, tipo)));
         } catch (IOException exception) {
             throw erro(HttpStatus.BAD_REQUEST, "Não foi possível ler a foto. Use PNG ou JPEG válido.");
         }
