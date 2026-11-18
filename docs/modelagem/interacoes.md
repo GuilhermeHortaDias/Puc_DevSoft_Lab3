@@ -16,6 +16,8 @@ O diagrama usa fluxo de controle de atividades, nó inicial/final, decisões com
 
 O login é precondição das funções protegidas. Uma sessão permite várias operações do próprio perfil. As recusas e os efeitos transacionais aparecem nos diagramas de sequência; o percurso geral retorna à escolha de operação quando a sessão continua. O envio externo de email não faz parte da transação financeira: DS04/DS06 persistem a intenção, e DS08 processa os registros confirmados.
 
+O percurso humano inclui correção do cadastro inicial e manutenção do próprio cadastro em DS09. Após inativação confirmada, a sessão já está encerrada; DVI01 não exige outro logout. Uma resposta incerta em envio/resgate permite repetir a interação com o mesmo `requisicaoId`, como detalhado em DS04/DS06.
+
 ## Diagramas de sequência e rastreabilidade
 
 | Diagrama | Casos de uso / requisitos | Implementação correspondente |

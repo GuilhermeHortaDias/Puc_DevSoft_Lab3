@@ -27,12 +27,14 @@ ref over S : $name
 start
 if (Origem do disparo?) then ([interação humana])
   if (Precisa cadastrar-se?) then ([aluno ou empresa sem cadastro])
-    $ref("DS01 — Cadastros / UC01 e UC02")
+    repeat
+      $ref("DS01 — Cadastros / UC01 e UC02")
+    repeat while (Corrigir cadastro recusado?) is ([sim]) not ([concluído ou desistiu])
   else ([cadastro existente])
   endif
   note right
     Instituições e professores pré-cadastrados.
-    Cadastro recusado deve ser corrigido antes do login.
+    Login exige cadastro existente e ativo.
   end note
   $ref("DS02 — Autenticação / UC03")
   if (Autenticação aceita?) then ([sessão válida])
@@ -50,15 +52,22 @@ if (Origem do disparo?) then ([interação humana])
         $ref("DS03 — Vantagens / UC05")
       case ([aluno ou professor: conta])
         $ref("DS05 — Saldo e extrato / UC07")
+      case ([aluno ou empresa: próprio cadastro])
+        $ref("DS09 — Consultar, editar ou inativar / D15")
       endswitch
       note right
         Cada interação verifica autorização e dados.
         Recusas não confirmam movimentação financeira.
         DS04/DS06 gravam intenções de email no commit;
         o envio externo ocorre em outro disparo (DS08).
+        Na resposta incerta, repetir o mesmo comando em DS04/DS06.
+        DS09 encerra a sessão após inativação confirmada.
       end note
-    repeat while (Continuar na sessão?) is ([sim]) not ([não])
-    $ref("DS02 — Encerrar sessão")
+    repeat while (Continuar e sessão ativa?) is ([sim]) not ([sair ou sessão encerrada])
+    if (Sessão ainda ativa?) then ([sim])
+      $ref("DS02 — Encerrar sessão")
+    else ([inativação ou sessão expirada])
+    endif
   else ([credenciais inválidas ou cadastro inativo])
   endif
 elseif (Origem do disparo?) then ([aplicação pronta ou janeiro/julho])
@@ -68,7 +77,7 @@ else ([worker de email: intervalo de 10 s])
 endif
 stop
 legend bottom
-  **ref**: uso de interação detalhada em um diagrama de sequência DS01–DS08.
+  **ref**: uso de interação detalhada em um diagrama de sequência DS01–DS09.
   Losangos: decisão/mesclagem; [guarda]: condição do fluxo.
   Cada percurso representa um disparo; jobs não dependem de uma sessão humana.
 endlegend
