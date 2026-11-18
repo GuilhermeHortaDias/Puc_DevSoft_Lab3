@@ -13,6 +13,7 @@ entity Movimentacao as movimento
 database PostgreSQL as db
 ref over Aluno, ui : DS03 — Consultar e selecionar vantagem (UC04)
 Aluno -> ui : Confirmar resgate
+ui -> ui : Guardar vantagemId e requisicaoId em sessionStorage
 ui -> security : POST /api/moedas/resgates\nResgateEntrada + requisicaoId + cookie + CSRF
 security -> controller : Encaminhar se ALUNO e CSRF válidos
 controller -> controller : Bean Validation (@Valid)
@@ -74,10 +75,24 @@ group Transação de resgate
 end
 deactivate service
 controller --> ui : 201 / resultado ou erro
-ui --> Aluno : Mostrar cupom para conferência presencial
+alt Movimento confirmado na resposta
+  ui -> ui : Limpar pendência e atualizar saldo/extrato
+  ui --> Aluno : Mostrar cupom para conferência presencial
+else Recusa definitiva de negócio
+  ui -> ui : Limpar pendência e permitir nova seleção
+  ui --> Aluno : Mostrar erro
+else Falha de rede, timeout ou resposta sem confirmação
+  ui -> ui : Conservar vantagemId e requisicaoId
+  ui --> Aluno : Permitir confirmar novamente o mesmo resgate
+end
 ref over repo, db : DS08 — Enviar emails pendentes (UC12), em execução independente após commit
 note over movimento, db
 Cupom é campo da movimentação, não entidade/tabela separada.
 Empresa não recebe moedas. Repetição não gera novo cupom.
+end note
+note over ui
+Sem armazenamento disponível, o cliente não envia um novo pedido.
+Timeout não significa rollback: a mesma identificação deve ser repetida.
+Falha ao limpar o armazenamento não invalida um cupom já confirmado.
 end note
 @enduml

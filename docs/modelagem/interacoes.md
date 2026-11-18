@@ -28,6 +28,7 @@ O login é precondição das funções protegidas. Uma sessão permite várias o
 | [DS06 — Resgate e cupom](#ds06--resgate-e-cupom) | UC08 inclui UC11 e UC12; RF12–RF15 | `MoedasService.resgatar`, `Movimentacao.resgate`, `NotificacaoRepository` |
 | [DS07 — Crédito semestral](#ds07--crédito-semestral) | UC09; RF04 | `CreditoSemestralJob`, `CreditoSemestralService` |
 | [DS08 — Emails](#ds08--emails) | UC10, UC12; RF06, RF14, RF15 | `EmailJob`, `EmailService`, `NotificacaoRepository`, `NotificacaoEmail`, `JavaMailSender` |
+| [DS09 — Manutenção do cadastro](#ds09--manutenção-do-cadastro) | Complemento de UC01/UC02; D15 e CRUDs preservados da Release 01 | `CadastrosController`, `CadastrosService`, handlers de logout do Spring Security |
 
 Os fontes Java estão nos pacotes [cadastro](../../backend/src/main/java/br/pucminas/moedaestudantil/cadastro/), [merito](../../backend/src/main/java/br/pucminas/moedaestudantil/merito/) e [config](../../backend/src/main/java/br/pucminas/moedaestudantil/config/). A interface fica em [frontend/src](../../frontend/src/). RF identifica o enunciado; os detalhes de autorização, concorrência, semestre e persistência seguem as decisões D01–D15, sem tratá-las como exigências literais da disciplina.
 
@@ -45,7 +46,7 @@ Os fontes Java estão nos pacotes [cadastro](../../backend/src/main/java/br/pucm
 
 ![Sequência de cadastros](diagramas/sequencia-cadastros.svg)
 
-Preserva os cadastros da Release 01: aluno seleciona instituição existente e recebe conta zerada; empresa não recebe carteira. A senha é transformada em hash BCrypt e não aparece no DTO de saída. Alteração e inativação continuam disponíveis somente ao titular, conforme UC e D15 existentes; exclusão conserva o histórico. Professores são pré-cadastrados por importação institucional, fora do cadastro público.
+Preserva os cadastros da Release 01: aluno seleciona instituição existente e recebe conta zerada; empresa não recebe carteira. A senha é transformada em hash BCrypt e não aparece no DTO de saída. Consulta, alteração e inativação do titular estão detalhadas em DS09; exclusão conserva o histórico. Professores são pré-cadastrados por importação institucional, fora do cadastro público.
 
 ### DS02 — Autenticação
 
@@ -61,7 +62,7 @@ O processamento do login é do Spring Security. A interface obtém CSRF, envia f
 
 ![Sequência de vantagens](diagramas/sequencia-catalogo.svg)
 
-A empresa autenticada publica vantagem em seu próprio nome. O service valida descrição, custo positivo e foto PNG/JPEG de até 2 MiB e 8 megapixels. O aluno vê ofertas de empresas ativas; a empresa lista somente suas ofertas. Consulta e seleção não debitam saldo.
+A empresa autenticada publica vantagem em seu próprio nome. O multipart é vinculado ao `VantagemEntrada`, com Bean Validation na API e no service para descrição, custo positivo e presença da foto. O service verifica o conteúdo PNG/JPEG de até 2 MiB e 8 megapixels. O aluno vê ofertas de empresas ativas; a empresa lista somente suas ofertas. Consulta e seleção não debitam saldo.
 
 ### DS04 — Reconhecimento
 
@@ -71,13 +72,15 @@ A empresa autenticada publica vantagem em seu próprio nome. O service valida de
 
 O professor escolhe aluno ativo da mesma instituição (D09) e informa quantidade e motivo obrigatório. A transação bloqueia contas em ordem do UUID da conta, verifica novamente a identificação do comando e confirma débito, crédito, movimento e notificação juntos. Repetir um comando com o mesmo conteúdo retorna o registro original; reutilizar o UUID com conteúdo diferente gera conflito. O envio SMTP fica em DS08.
 
+React guarda os dados e a identificação antes de enviar. Falha de rede, timeout de 20 segundos ou resposta sem confirmação conserva a pendência para repetir o mesmo comando, inclusive após recarregar a página. O timeout do cliente não cancela uma transação já confirmada no servidor. A entrada também é validada no service para impedir envio com motivo vazio fora do controller.
+
 ### DS05 — Saldo e extrato
 
 [Fonte](diagramas/sequencia-extrato.puml) · [SVG](diagramas/sequencia-extrato.svg) · [PNG](diagramas/sequencia-extrato.png)
 
 ![Sequência de saldo e extrato](diagramas/sequencia-extrato.svg)
 
-O usuário consulta somente a própria conta. O extrato distingue crédito semestral, reconhecimento enviado/recebido e resgate, incluindo motivo e código do cupom quando cabíveis. Empresa não tem conta; a API não permite escolher o id de outra pessoa.
+O usuário consulta somente a própria conta. A transação de leitura usa `REPEATABLE_READ`: saldo e extrato representam o mesmo snapshot do PostgreSQL, mesmo com movimentações simultâneas. O extrato distingue crédito semestral, reconhecimento enviado/recebido e resgate, incluindo motivo e código do cupom quando cabíveis. Empresa não tem conta; a API não permite escolher o id de outra pessoa.
 
 ### DS06 — Resgate e cupom
 
@@ -86,6 +89,8 @@ O usuário consulta somente a própria conta. O extrato distingue crédito semes
 ![Sequência de resgate](diagramas/sequencia-resgate.svg)
 
 O service bloqueia a conta do aluno, revalida idempotência, disponibilidade e saldo, debita o custo e cria uma movimentação com código UUID, custo e descrição históricos. O cupom é um campo dessa movimentação; não há entidade separada nem crédito para a empresa. As duas intenções de email contêm o mesmo código e integram a transação do resgate. Falha de persistência desfaz toda a operação. Uma colisão do código é recusada pela restrição única do banco; a implementação atual não faz nova geração automática dentro da mesma tentativa.
+
+A recuperação no React segue a mesma identificação persistida de DS04. Uma falha ao limpar o armazenamento local depois de receber sucesso não oculta o cupom confirmado; eventual repetição retorna o mesmo resgate.
 
 ### DS07 — Crédito semestral
 
@@ -102,6 +107,14 @@ Processamento interno na inicialização e em janeiro/julho, em `America/Sao_Pau
 ![Sequência de emails](diagramas/sequencia-emails.svg)
 
 O worker consulta até dez notificações elegíveis por lote, bloqueadas com `SKIP LOCKED`. Cada mensagem tem resultado individual; falha de SMTP agenda nova tentativa sem novo débito ou cupom. O reconhecimento produz um email para o aluno; o resgate produz dois, para aluno e empresa. O envio oferece repetição de tentativas, não garantia de email exatamente uma vez: queda após aceite SMTP e antes do commit pode repetir a mensagem. Mailpit captura mensagens locais; entrega externa depende da configuração SMTP.
+
+### DS09 — Manutenção do cadastro
+
+[Fonte](diagramas/sequencia-manutencao-cadastro.puml) · [SVG](diagramas/sequencia-manutencao-cadastro.svg) · [PNG](diagramas/sequencia-manutencao-cadastro.png)
+
+![Sequência de manutenção do cadastro](diagramas/sequencia-manutencao-cadastro.svg)
+
+Detalha os CRUDs preservados da Release 01. Aluno e empresa consultam, editam e inativam somente o próprio cadastro; usuário ativo e titularidade são revalidados pelo service. A inativação confirma `ativo=false` antes de encerrar a sessão e conserva o histórico financeiro. Não acrescenta ator administrativo, exclusão física, edição de credenciais ou CRUD público de professor. A manutenção é uma decisão D15 e uma entrega anterior do laboratório, sem criar um novo requisito RF.
 
 ## Conferência e apresentação
 

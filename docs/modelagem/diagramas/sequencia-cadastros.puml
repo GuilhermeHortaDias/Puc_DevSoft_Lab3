@@ -64,5 +64,6 @@ note over service, db
 Empresa não recebe conta de moedas.
 Falha na transação não deixa cadastro parcial.
 Professores são importados por arquivo institucional, sem cadastro público.
+Consulta, edição e inativação do titular estão detalhadas no DS09.
 end note
 @enduml

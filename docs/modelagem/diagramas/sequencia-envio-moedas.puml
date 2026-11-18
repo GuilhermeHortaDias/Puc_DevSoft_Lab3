@@ -20,6 +20,11 @@ repo --> autorizacao : Lista
 autorizacao --> controller : List<AlunoResumo>
 controller --> ui : 200 / alunos elegíveis
 Professor -> ui : Escolher aluno, quantidade e motivo
+ui -> ui : Guardar dados e requisicaoId em sessionStorage
+note right of ui
+  Se não conseguir guardar, não enviar o comando.
+  Uma confirmação pendente conserva os mesmos dados e UUID.
+end note
 ui -> security : POST /api/moedas/envios\nEnvioEntrada + requisicaoId + cookie + CSRF
 security -> controller : Encaminhar se PROFESSOR e CSRF válidos
 controller -> controller : Bean Validation (@Valid)
@@ -70,11 +75,20 @@ group Transação de reconhecimento
 end
 deactivate service
 controller --> ui : 201 / resultado ou erro de negócio
-ui --> Professor : Exibir resultado
+alt Movimento confirmado na resposta
+  ui -> ui : Limpar pendência e atualizar saldo/extrato
+  ui --> Professor : Exibir envio confirmado
+else Recusa definitiva de negócio
+  ui -> ui : Limpar pendência e permitir correção
+  ui --> Professor : Mostrar erro
+else Falha de rede, timeout ou resposta sem confirmação
+  ui -> ui : Conservar dados e requisicaoId
+  ui --> Professor : Permitir confirmar novamente o mesmo comando
+end
 note over service, db
 Débito, crédito, movimento e intenção de email são atômicos.
 Erro de persistência causa rollback, sem resultado parcial.
-Bean Validation rejeita motivo vazio antes do service (400).
+Bean Validation rejeita motivo vazio na API e no service (400).
 end note
 ref over repo, db : DS08 — Enviar emails pendentes (UC10), em execução independente após commit
 @enduml

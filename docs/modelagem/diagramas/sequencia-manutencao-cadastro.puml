@@ -1,0 +1,87 @@
+@startuml
+title DS09 — Consultar, editar e inativar o próprio cadastro (UC01 e UC02 / D15)
+hide footbox
+autonumber
+actor "Aluno / Empresa titular" as ator
+boundary "Interface React" as ui
+control "Spring Security" as security
+control CadastrosController as controller
+control CadastrosService as service
+participant "Repositories JPA\nUsuario, Aluno, Empresa, Instituicao e Conta" as repo
+database PostgreSQL as db
+ref over ator, security : DS02 — Sessão autenticada
+ator -> ui : Abrir Meu cadastro
+ui -> security : GET /api/alunos/{id} ou /api/empresas/{id} (cookie)
+security -> controller : Encaminhar se sessão e perfil válidos
+controller -> service : consultarAluno(id, login) ou consultarEmpresa(id, login)
+service -> repo : Consultar usuário ativo, titularidade e perfil
+repo -> db : SELECT usuario e cadastro
+db --> repo : Dados
+repo --> service : Entidades
+alt Usuário inativo ou id de outro titular
+  service --> controller : Erro de autorização
+  controller --> ui : 401 ou 403
+else Próprio cadastro
+  service --> controller : AlunoSaida / EmpresaSaida (sem senha/hash)
+  controller --> ui : 200 / DTO
+  ui --> ator : Exibir dados atuais
+  alt Editar cadastro
+    ator -> ui : Alterar dados e salvar
+    ui -> controller : GET /api/auth/csrf
+    controller --> ui : Token e nome do header
+    ui -> security : PUT /api/alunos/{id} ou /api/empresas/{id}\nDTO de dados + cookie + CSRF
+    security -> controller : Encaminhar se sessão, perfil e CSRF válidos
+    controller -> controller : Bean Validation (@Valid)
+    alt Dados inválidos
+      controller --> ui : 400 / erros por campo
+    else Dados válidos
+      controller -> service : atualizarAluno(id, entrada, login)\nou atualizarEmpresa(id, entrada, login)
+      activate service
+      group Transação de atualização
+        service -> repo : Revalidar usuário ativo e titularidade
+        opt Aluno
+          service -> repo : Validar CPF único e instituição existente
+        end
+        service -> service : Atualizar entidade gerenciada
+        service -> repo : flush()
+        repo -> db : UPDATE cadastro
+        db --> repo : Resultado / erro de integridade
+        repo --> service : Resultado
+      end
+      service --> controller : DTO após commit / erro com rollback
+      deactivate service
+      controller --> ui : 200 / 400 / 401 / 403 / 409
+    end
+  else Confirmar inativação
+    ator -> ui : Confirmar inativação do próprio cadastro
+    ui -> controller : GET /api/auth/csrf
+    controller --> ui : Token e nome do header
+    ui -> security : DELETE /api/alunos/{id} ou /api/empresas/{id}\ncookie + CSRF
+    security -> controller : Encaminhar se sessão, perfil e CSRF válidos
+    controller -> service : inativarAluno(id, login) ou inativarEmpresa(id, login)
+    activate service
+    group Transação de inativação
+      service -> repo : Revalidar usuário ativo e titularidade
+      service -> service : usuario.inativar()
+      service -> db : UPDATE usuario SET ativo = false\n(flush JPA no commit)
+    end
+    service --> controller : Retorno após commit / erro com rollback
+    deactivate service
+    alt Inativação confirmada
+      controller -> security : SecurityContextLogoutHandler.logout(...)\ne CookieClearingLogoutHandler.logout(...)
+      security -> security : Invalidar sessão e limpar JSESSIONID
+      controller --> ui : 204
+      ui --> ator : Exibir acesso público e confirmação
+    else Autorização ou persistência recusada
+      controller --> ui : Erro; não encerrar sessão por sucesso
+    end
+  else Apenas consultar
+    ui --> ator : Manter dados apresentados
+  end
+end
+note over service, db
+Inativação conserva cadastro, conta, movimentações e cupons.
+Ofertas de empresa inativa deixam de aparecer ao aluno.
+Edição não muda login/senha. Professor não possui CRUD público.
+end note
+@enduml

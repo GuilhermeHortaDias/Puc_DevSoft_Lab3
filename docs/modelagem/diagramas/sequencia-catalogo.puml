@@ -14,7 +14,8 @@ database PostgreSQL as db
 Empresa -> ui : Informar descrição, custo e foto
 ui -> security : POST /api/vantagens\nmultipart + cookie + CSRF
 security -> controller : Encaminhar se sessão EMPRESA e CSRF válidos
-controller -> service : cadastrar(login, descricao, custo, foto)
+controller -> controller : Vincular multipart ao VantagemEntrada\nBean Validation (@Valid)
+controller -> service : cadastrar(login, entrada)\nRevalidar DTO no service (@Validated)
 activate service
 group Transação de publicação
   service -> atual : exigir(login, "EMPRESA")
@@ -64,6 +65,7 @@ end
 ui --> Aluno : Catálogo ou indicação de lista vazia
 note over security
 Sessão ausente: 401; perfil ou CSRF inválido: 403.
+Campo inválido ou ausente: 400 com erros por campo.
 O catálogo não movimenta moedas.
 end note
 @enduml

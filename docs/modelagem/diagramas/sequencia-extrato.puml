@@ -20,7 +20,7 @@ else Sessão ALUNO ou PROFESSOR
   security -> controller : conta(auth)
   controller -> service : consultar(auth.getName())
   activate service
-  group Transação somente leitura
+  group Transação somente leitura / REPEATABLE_READ
     service -> atual : exigir(login, "ALUNO", "PROFESSOR")
     atual --> service : Usuário ativo / erro
     service -> repo : findByTitularId(usuario.id)
@@ -51,5 +51,7 @@ note over controller, service
 O endpoint não recebe id de conta de terceiros.
 Consulta não altera saldo nem histórico.
 Professor vê também seu crédito semestral.
+Saldo e movimentos usam o mesmo snapshot do PostgreSQL,
+mesmo se outro envio ou resgate confirmar durante a consulta.
 end note
 @enduml
