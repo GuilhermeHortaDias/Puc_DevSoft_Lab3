@@ -6,6 +6,16 @@ import useOperacao from './useOperacao'
 
 const numeros = new Intl.NumberFormat('pt-BR')
 
+function resgateValido(valor: unknown): valor is { vantagemId: string } {
+  return (
+    typeof valor === 'object' &&
+    valor !== null &&
+    'vantagemId' in valor &&
+    typeof valor.vantagemId === 'string' &&
+    valor.vantagemId.length > 0
+  )
+}
+
 function CadastroVantagem({ onSuccess }: { onSuccess: () => void }) {
   const [busy, setBusy] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
@@ -123,7 +133,7 @@ export default function VantagensArea({
   const [selecionada, setSelecionada] = useState<Vantagem | null>(null)
   const [cupom, setCupom] = useState<Movimentacao | null>(null)
   const confirmacao = useRef<HTMLHeadingElement>(null)
-  const operacao = useOperacao<{ vantagemId: string }>(`resgate:${sessao.id}`, '/moedas/resgates')
+  const operacao = useOperacao(`resgate:${sessao.id}`, '/moedas/resgates', resgateValido)
   const empresa = sessao.perfil === 'EMPRESA'
   const vantagemPendente = vantagens.find((v) => v.id === operacao.pendente?.dados.vantagemId)
   const escolha = operacao.pendente ? vantagemPendente : selecionada

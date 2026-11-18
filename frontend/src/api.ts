@@ -89,7 +89,10 @@ export function mensagemErro(erro: unknown): string {
 export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers)
   if (options.method && !['GET', 'HEAD'].includes(options.method)) {
-    const tokenResponse = await fetch('/api/auth/csrf', { credentials: 'same-origin' })
+    const tokenResponse = await fetch('/api/auth/csrf', {
+      credentials: 'same-origin',
+      signal: options.signal,
+    })
     if (!tokenResponse.ok)
       throw new ApiError(
         tokenResponse.status,

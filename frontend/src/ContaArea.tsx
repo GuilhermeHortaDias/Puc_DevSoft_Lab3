@@ -70,6 +70,23 @@ interface Envio {
   motivo: string
 }
 
+function envioValido(valor: unknown): valor is Envio {
+  return (
+    typeof valor === 'object' &&
+    valor !== null &&
+    'alunoId' in valor &&
+    typeof valor.alunoId === 'string' &&
+    'quantidade' in valor &&
+    typeof valor.quantidade === 'number' &&
+    Number.isSafeInteger(valor.quantidade) &&
+    valor.quantidade > 0 &&
+    'motivo' in valor &&
+    typeof valor.motivo === 'string' &&
+    valor.motivo.trim().length > 0 &&
+    valor.motivo.length <= 2000
+  )
+}
+
 function EnviarMoedas({
   sessao,
   saldo,
@@ -84,7 +101,7 @@ function EnviarMoedas({
   const [versao, setVersao] = useState(0)
   const [sucesso, setSucesso] = useState<string | null>(null)
   const [validacao, setValidacao] = useState<string | null>(null)
-  const operacao = useOperacao<Envio>(`envio:${sessao.id}`, '/moedas/envios')
+  const operacao = useOperacao(`envio:${sessao.id}`, '/moedas/envios', envioValido)
   useEffect(() => {
     const abort = new AbortController()
     request<AlunoDestinatario[]>('/professores/alunos', { signal: abort.signal })

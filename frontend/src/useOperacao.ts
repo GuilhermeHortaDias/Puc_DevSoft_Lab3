@@ -7,12 +7,27 @@ interface Tentativa<T> {
   dados: T
 }
 
-export default function useOperacao<T extends object>(chave: string, caminho: string) {
+export default function useOperacao<T extends object>(
+  chave: string,
+  caminho: string,
+  validarDados: (valor: unknown) => valor is T,
+) {
   const storageKey = `moeda-estudantil:operacao:v1:${chave}`
   const [pendente, setPendente] = useState<Tentativa<T> | null>(() => {
     try {
-      const valor = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null')
-      return valor && typeof valor.requisicaoId === 'string' && valor.dados ? valor : null
+      const valor: unknown = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null')
+      if (
+        typeof valor === 'object' &&
+        valor !== null &&
+        'requisicaoId' in valor &&
+        typeof valor.requisicaoId === 'string' &&
+        /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(valor.requisicaoId) &&
+        'dados' in valor &&
+        validarDados(valor.dados)
+      ) {
+        return { requisicaoId: valor.requisicaoId, dados: valor.dados }
+      }
+      return null
     } catch {
       return null
     }
@@ -21,22 +36,39 @@ export default function useOperacao<T extends object>(chave: string, caminho: st
   const [erro, setErro] = useState<string | null>(null)
   const enviando = useRef(false)
 
+  function limparPendente() {
+    // A falha de limpeza não muda uma resposta já confirmada pelo servidor.
+    // Se o registro reaparecer ao recarregar, seu UUID continua idempotente.
+    try {
+      sessionStorage.removeItem(storageKey)
+    } catch {
+      // Armazenamento pode ter sido bloqueado depois de iniciar o pedido.
+    }
+    setPendente(null)
+  }
+
   async function executar(dados?: T): Promise<Movimentacao | null> {
     if (enviando.current || (!pendente && !dados)) return null
-    const tentativa = pendente ?? { requisicaoId: crypto.randomUUID(), dados: dados! }
+    const tentativa = pendente ?? (dados && { requisicaoId: crypto.randomUUID(), dados })
+    if (!tentativa) return null
+    try {
+      // Só enviar após guardar a identificação para uma eventual recarga da página.
+      sessionStorage.setItem(storageKey, JSON.stringify(tentativa))
+    } catch {
+      setErro('Habilite o armazenamento do navegador para confirmar esta operação com segurança.')
+      return null
+    }
     enviando.current = true
     setBusy(true)
     setErro(null)
     setPendente(tentativa)
     try {
-      // Persist before sending so a reload can retry the same operation safely.
-      sessionStorage.setItem(storageKey, JSON.stringify(tentativa))
-      const resultado = await request<Movimentacao>(
-        caminho,
-        json('POST', { ...tentativa.dados, requisicaoId: tentativa.requisicaoId }),
-      )
-      sessionStorage.removeItem(storageKey)
-      setPendente(null)
+      const resultado = await request<Movimentacao | undefined>(caminho, {
+        ...json('POST', { ...tentativa.dados, requisicaoId: tentativa.requisicaoId }),
+        signal: AbortSignal.timeout(20_000),
+      })
+      if (!resultado?.id) throw new Error('Resposta sem confirmação da movimentação.')
+      limparPendente()
       return resultado
     } catch (e) {
       const definitivo =
@@ -45,8 +77,7 @@ export default function useOperacao<T extends object>(chave: string, caminho: st
         e.status < 500 &&
         ![401, 403, 408, 429].includes(e.status)
       if (definitivo) {
-        sessionStorage.removeItem(storageKey)
-        setPendente(null)
+        limparPendente()
       }
       setErro(
         `${mensagemErro(e)}${definitivo ? '' : ' Tente confirmar novamente: a mesma identificação será usada para evitar duplicidade.'}`,
