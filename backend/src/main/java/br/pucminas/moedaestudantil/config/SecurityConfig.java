@@ -30,6 +30,7 @@ public class SecurityConfig {
         // CSRF permanece habilitado, inclusive em cadastro, login e logout.
         return http
             .authorizeHttpRequests(auth -> auth
+                .requestMatchers(HttpMethod.GET, "/actuator/health/readiness").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/api/instituicoes").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/alunos", "/api/empresas").permitAll()
                 .requestMatchers("/api/auth/me").authenticated()
