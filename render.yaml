@@ -1,0 +1,57 @@
+# Preparação da Lab04S02. Criar o Blueprint no painel é uma etapa posterior.
+services:
+  - type: web
+    name: moeda-estudantil-r02-api
+    runtime: docker
+    plan: free
+    region: virginia
+    branch: Release_02
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    autoDeployTrigger: "off"
+    numInstances: 1
+    healthCheckPath: /actuator/health/readiness
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: DB_HOST
+        fromDatabase:
+          name: moeda-estudantil-r02-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: moeda-estudantil-r02-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: moeda-estudantil-r02-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: moeda-estudantil-r02-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: moeda-estudantil-r02-db
+          property: password
+      # Configure o SMTP externo no painel. Mailpit é somente local.
+      # O plano Free bloqueia 25/465/587; use uma porta alternativa do provedor.
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+
+databases:
+  - name: moeda-estudantil-r02-db
+    plan: free
+    region: virginia
+    postgresMajorVersion: "17"
+    databaseName: moeda_estudantil
+    user: moeda_estudantil
+    ipAllowList: []

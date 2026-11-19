@@ -6,12 +6,14 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:vercel": "npm run build && node scripts/preparar-vercel.mjs",
     "lint": "oxlint",
     "test:e2e": "playwright test",
-    "format:check": "prettier --check src e2e playwright.config.ts vite.config.ts",
+    "format:check": "prettier --check src e2e scripts playwright.config.ts vite.config.ts vercel.json",
     "preview": "vite preview"
   },
   "prettier": { "semi": false, "singleQuote": true, "printWidth": 100 },
+  "engines": { "node": "24.x" },
   "dependencies": {
     "react": "^19.2.8",
     "react-dom": "^19.2.8"

@@ -33,6 +33,13 @@ jobs:
       - name: Dependências e verificação React
         working-directory: frontend
         run: npm ci && npm run lint && npm run format:check && npm run build
+      - name: Validar empacotamento Vercel (sem publicar)
+        working-directory: frontend
+        env:
+          BACKEND_ORIGIN: https://api.example.invalid
+        run: node scripts/preparar-vercel.mjs
+      - name: Construir imagem Java 21 (sem publicar)
+        run: docker build -t moeda-estudantil:ci backend
       - name: Integração Java (opcional)
         if: github.event_name == 'workflow_dispatch' && inputs.executar_testes
         working-directory: backend
