@@ -1,0 +1,52 @@
+@startuml
+!pragma layout smetana
+title DI01 — Implantação prevista / Release 02 — Sprint 2 (Lab04S02)
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam nodesep 45
+skinparam ranksep 55
+
+node "Dispositivo do usuário" <<device>> as dispositivo {
+  node "Navegador" <<executionEnvironment>> as navegador {
+    artifact "React / HTML / CSS / JavaScript" as interface
+  }
+}
+
+cloud "Vercel — configuração preparada" as vercel {
+  node "CDN e roteamento HTTPS" <<executionEnvironment>> as edge {
+    artifact ".vercel/output/static\nBuild do frontend" as estaticos
+    artifact ".vercel/output/config.json\nProxy /api sem cache" as rotas
+  }
+}
+
+cloud "Render — mesma região e workspace" as render {
+  node "Web Service — 1 instância\nContêiner Linux / Java 21 JRE\nUsuário sem privilégios de root" <<executionEnvironment>> as api {
+    artifact "app.jar\nSpring Boot / perfil prod" as jar
+    artifact "/etc/secrets/institucional.json\nFornecido no painel, fora da imagem" as institucional
+  }
+  node "PostgreSQL 17 gerenciado" <<executionEnvironment>> as postgres {
+    database "moeda_estudantil\nCadastros, contas, movimentações,\nfotos e notificações" as banco
+  }
+}
+
+cloud "Provedor de email externo\nA definir pelo grupo" as email {
+  node "Servidor SMTP com STARTTLS" <<executionEnvironment>> as smtp
+}
+
+navegador --> edge : HTTPS 443\nPáginas e /api/*
+edge --> api : HTTPS 443\nProxy para BACKEND_ORIGIN
+api --> postgres : JDBC / TCP 5432 + TLS\nRede privada
+api --> smtp : SMTP + STARTTLS\nPorta do provedor
+institucional ..> jar : <<configuration>>
+
+legend bottom
+  Nós e ambientes de execução hospedam os artefatos indicados.
+  Linhas contínuas: comunicação em execução; tracejada: configuração do artefato Java.
+  Render termina HTTPS e encaminha para PORT; cookie Secure/HttpOnly e CSRF protegem a sessão.
+  Flyway aplica as migrações; Hibernate valida. Dados e fotos persistem no PostgreSQL.
+  Crédito semestral e emails executam na API; readiness verifica aplicação e banco.
+  Modelo preparado para implantação futura. Nenhum serviço foi publicado nesta etapa,
+  conforme orientação do usuário. Mailpit e PostgreSQL locais pertencem ao desenvolvimento.
+endlegend
+@enduml
