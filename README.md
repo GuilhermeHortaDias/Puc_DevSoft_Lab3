@@ -16,16 +16,17 @@ A aplicação implementa os cadastros de aluno/empresa, o acesso dos três perfi
 
 **[Abrir os entregáveis e a aplicação no SUMÁRIO](SUMARIO.md).**
 
-**Entrega atual: Release 02 — Sprint 1 (Lab04S01), na branch `Release_02`.** A seção 4.4 do [enunciado](LABORATORIO_4_LAB_DESENVOLVIMENTO_DE_SOFTWARE%20%281%29.pdf) pede os diagramas de sequência, a visão geral de interação UML e a implementação dos casos de uso restantes. A [modelagem de interações](docs/modelagem/interacoes.md) reúne nove sequências (DS01–DS09), a visão geral (DVI01) e a correspondência com UC01–UC12. DS09 detalha também a manutenção dos cadastros preservados da Release 01.
+**Entrega atual — Release 02, Sprint 2 (Lab04S02), na branch `Release_02`.** O repositório inclui o diagrama UML e as configurações para implantação manual. A publicação na nuvem ficou pendente por decisão do grupo. [Diagrama de implantação](docs/modelagem/implantacao.md)
 
-| Entrega da sprint | Onde conferir |
+| Entrega da Release 02 | Onde conferir |
 | --- | --- |
+| Diagrama de implantação e configuração da Sprint 2 | [Implantação](docs/modelagem/implantacao.md) e [configuração Render](render.yaml) |
 | Sequências e visão geral UML, com fontes editáveis e imagens | [Interações e rastreabilidade](docs/modelagem/interacoes.md) |
 | Professor, crédito semestral, reconhecimento e extrato | [Serviços de mérito](backend/src/main/java/br/pucminas/moedaestudantil/merito/) e [área da conta](frontend/src/ContaArea.tsx) |
 | Vantagens com foto, resgate, cupom e emails | [Serviços de mérito](backend/src/main/java/br/pucminas/moedaestudantil/merito/) e [área de vantagens](frontend/src/VantagensArea.tsx) |
 | Cadastros existentes e separação entre requisitos e decisões | [Requisitos e decisões](docs/modelagem/requisitos.md) |
 
-Os casos de uso já estavam implementados na base da branch. Esta consolidação completa sua modelagem e corrige a validação de vantagens, a consistência de saldo/extrato e a recuperação de confirmações de moedas no navegador. Implantação na nuvem e diagrama de implantação pertencem à **Sprint 2 (Lab04S02)**; avaliação de outro projeto, à **Sprint 3 (Lab04S03)**.
+Na Sprint 1 (Lab04S01), a modelagem de interações cobriu UC01–UC12 e a aplicação ganhou melhorias na validação de vantagens, na consistência de saldo e extrato e na recuperação de operações de moedas. A avaliação de outro projeto pertence à Sprint 3 (Lab04S03).
 
 [Relatório da sprint 1](docs/entrega-sprint-1/Lab03S01-Sistema-de-Moeda-Estudantil.pdf) · [Roteiro da sprint 1](docs/entrega-sprint-1/ROTEIRO_APRESENTACAO.md). Esses arquivos preservam a entrega histórica da primeira etapa; os modelos atuais ficam em `docs/modelagem/`.
 
@@ -115,9 +116,36 @@ Para demonstrar o fluxo em uma base local nova, com o ambiente iniciado:
 4. Abra o Mailpit e confira um email de reconhecimento e dois emails de resgate, estes com o mesmo código. Use DS04, DS06 e DS08 para explicar a transação e o envio posterior.
 5. Mostre Meu cadastro e DS09 para explicar que editar/inativar é uma ação do próprio titular e que o histórico é preservado. Abra DVI01 para relacionar os fluxos humanos aos jobs internos.
 
+## Preparação da Release 02 — Sprint 2 (Lab04S02)
+
+A interface React existente atende à parte de interface da seção 4.5 do enunciado. Esta entrega inclui o diagrama DI01, o Dockerfile do backend e as configurações para uma implantação futura. O requisito acadêmico de publicar a aplicação na nuvem continua pendente. [Enunciado](LABORATORIO_4_LAB_DESENVOLVIMENTO_DE_SOFTWARE%20%281%29.pdf) · [DI01](docs/modelagem/implantacao.md)
+
+Para compilar e conferir os artefatos localmente, na raiz do repositório:
+
+```sh
+docker build -t moeda-estudantil:lab04s02 backend
+cd frontend
+npm ci
+BACKEND_ORIGIN=https://api.example.invalid npm run build:vercel
+npm run lint
+npm run format:check
+```
+
+No PowerShell, use `$env:BACKEND_ORIGIN = 'https://api.example.invalid'` antes de `npm run build:vercel`. O domínio `.invalid` serve apenas para validar a geração de `.vercel/output`. A URL do backend fica na configuração do proxy, fora do JavaScript enviado ao navegador.
+
+A conferência local validou o build Docker com Java 21, o artefato do frontend, lint, formatação, os arquivos de configuração e o diagrama. Com PostgreSQL 17 temporário e TLS, o backend iniciou no perfil `prod`, aplicou as migrações e respondeu `UP` no health check. Também foram conferidos cadastro, login, logout, atributos do cookie de sessão e recusa de escrita sem CSRF. O roteamento público e a entrega de emails externos ficam para a conferência em nuvem.
+
+Quando a equipe decidir publicar, use estas configurações:
+
+1. No Render, crie um Blueprint a partir da branch `Release_02` usando o [render.yaml](render.yaml). A configuração vincula a API Docker ao PostgreSQL privado e ativa o perfil `prod`. O Render fornece `PORT`, e o Blueprint injeta `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` e `DB_PASSWORD` a partir do banco. O health check é `GET /actuator/health/readiness`. [Blueprints do Render](https://render.com/docs/infrastructure-as-code)
+2. Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` e `SMTP_FROM` no painel do Render. O perfil `prod` usa autenticação e exige STARTTLS. O Mailpit do ambiente local apenas captura emails. No plano gratuito do Render, as portas de saída 25, 465 e 587 são bloqueadas. Use uma porta alternativa com STARTTLS se o seu provedor oferecer, ou avalie outro plano. O serviço gratuito pode entrar em suspensão e seu banco expira após 30 dias. [Limites do Render Free](https://render.com/docs/free)
+3. Para ativar o acesso de professores, adicione `institucional.json` como **Secret File** no Render e configure `INSTITUCIONAL_ARQUIVO=/etc/secrets/institucional.json`. Use uma cópia privada do exemplo e mantenha fora do Git o JSON preenchido e as credenciais. [Exemplo institucional](backend/config/institucional.exemplo.json) · [Secret Files no Render](https://render.com/docs/docker-secrets)
+4. Para uma publicação manual na Vercel, vincule o diretório `frontend/` ao projeto. Rode `npm run build:vercel` com Node 24, as dependências instaladas e `BACKEND_ORIGIN` definido como a origem HTTPS da API, por exemplo `https://nome-do-servico.onrender.com`. O artefato pode ser publicado com `vercel deploy --prebuilt`. Os deploys automáticos por push estão desativados para `Release_02` na configuração da Vercel e no Blueprint do Render. [Build Output API](https://vercel.com/docs/build-output-api) · [Deploy de artefato Vercel](https://vercel.com/docs/cli/deploy#prebuilt)
+5. Na URL do frontend, confira catálogo, login, logout, cookie `Secure` e uma escrita protegida por CSRF. Depois, execute a demonstração da Sprint 1 para conferir moedas, cupons e emails. O health check deve responder `200` com `UP` na API.
+
 ## Atualizar os diagramas UML
 
-As fontes e imagens ficam em `docs/modelagem/diagramas/`, incluindo as sequências e a visão geral de interação da Lab04S01. Na raiz, com PowerShell e Java disponíveis:
+As fontes e imagens ficam em `docs/modelagem/diagramas/`. O diretório inclui as sequências, a visão geral de interação e o diagrama de implantação. Na raiz, com PowerShell e Java disponíveis:
 
 ```powershell
 ./scripts/renderizar-diagramas.ps1

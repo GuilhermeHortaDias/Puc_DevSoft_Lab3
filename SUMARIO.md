@@ -2,13 +2,17 @@
 
 [Contexto e integrantes](README.md)
 
-## Entrega atual — Release 02 / Sprint 1 / Lab04S01
+## Entrega atual — Release 02 / Sprint 2 / Lab04S02
+
+**[Diagrama UML e preparação da implantação](docs/modelagem/implantacao.md)** · [Comandos e configuração](README.md#preparação-da-release-02--sprint-2-lab04s02)
+
+A Sprint 2 entrega o diagrama DI01 e prepara o backend Docker, o PostgreSQL no Render e o frontend React com proxy para a API. A publicação efetiva na nuvem ficou pendente por decisão do grupo. A análise crítica e as refatorações de outro projeto pertencem à Lab04S03.
+
+## Release 02 / Sprint 1 / Lab04S01
 
 **[Diagramas de sequência, visão geral de interação e correspondência com o código](docs/modelagem/interacoes.md)**
 
 A seção 4.4 do [enunciado do laboratório 4](LABORATORIO_4_LAB_DESENVOLVIMENTO_DE_SOFTWARE%20%281%29.pdf) exige os diagramas UML e os casos de uso restantes. A entrega, consolidada na branch **`Release_02`**, contém nove diagramas de sequência (UC01–UC12 e manutenção dos cadastros), um diagrama de visão geral de interação e a rastreabilidade para os fluxos implementados no backend/React. Fontes PlantUML e exportações SVG/PNG estão em `docs/modelagem/diagramas/`. A [conferência básica e o roteiro de demonstração](README.md#conferência-básica-da-release-02--sprint-1) registram os limites desta etapa; a campanha completa de testes fica para depois.
-
-Implantação na nuvem e diagrama de implantação ficam para Lab04S02; a análise crítica e as refatorações de outro projeto, para Lab04S03.
 
 ## Entrega histórica — Lab03S02 / Sprint 2
 
