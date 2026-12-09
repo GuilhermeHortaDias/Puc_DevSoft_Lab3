@@ -47,8 +47,10 @@ public class Resgate {
     }
 
     boolean confirmar(Instant agora) {
-        estado = estado.confirmar(agora, expiraEm);
-        return estado == EstadoResgate.CONFIRMADO;
+        var proximo = estado.confirmar(agora, expiraEm);
+        if (proximo == estado) return false;
+        estado = proximo;
+        return true;
     }
 
     boolean cancelar(Instant agora) {

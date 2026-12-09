@@ -34,6 +34,9 @@ public class ResgateService {
             .filter(m -> m.getVantagem().getEmpresa().getId().equals(empresa.getId()))
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cupom indisponível para esta empresa."));
         var resgate = bloquear(movimento.getId());
+        if (resgate.getEstado() == EstadoResgate.CONFIRMADO) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Este cupom já foi utilizado.");
+        }
         if (!resgate.confirmar(Instant.now())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "O cupom precisa estar ativo e dentro da validade.");
         }
