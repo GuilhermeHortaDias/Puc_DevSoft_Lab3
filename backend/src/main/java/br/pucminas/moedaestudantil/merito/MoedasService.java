@@ -10,6 +10,8 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import static br.pucminas.moedaestudantil.merito.MeritoDtos.*;
 
 @Service
@@ -24,11 +26,15 @@ public class MoedasService {
     private final VantagemRepository vantagens;
     private final NotificacaoRepository notificacoes;
     private final ResgateRepository resgates;
+    private final Map<CategoriaVantagem, EmissorComprovante> emissores;
     public MoedasService(UsuarioAtual atual, ContaRepository contas, MovimentacaoRepository movimentos,
                          ProfessorRepository professores, AlunoRepository alunos, VantagemRepository vantagens,
-                         NotificacaoRepository notificacoes, ResgateRepository resgates) {
+                         NotificacaoRepository notificacoes, ResgateRepository resgates,
+                         List<EmissorComprovante> emissores) {
         this.atual = atual; this.contas = contas; this.movimentos = movimentos; this.professores = professores;
         this.alunos = alunos; this.vantagens = vantagens; this.notificacoes = notificacoes; this.resgates = resgates;
+        this.emissores = emissores.stream()
+            .collect(Collectors.toUnmodifiableMap(EmissorComprovante::categoria, Function.identity()));
     }
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public ContaSaida consultar(String login) {
@@ -87,10 +93,7 @@ public class MoedasService {
         var movimento = movimentos.save(Movimentacao.resgate(origem, vantagem, entrada.requisicaoId()));
         var resgate = resgates.save(new Resgate(movimento));
         var aluno = alunos.findById(usuario.getId()).orElseThrow();
-        String corpo = "Cupom para troca presencial\n\nCódigo: " + movimento.getCupomCodigo()
-                + "\nAluno: " + aluno.getNome() + "\nEmpresa: " + vantagem.getEmpresa().getNome()
-                + "\nVantagem: " + movimento.getDescricaoVantagem() + "\nCusto: " + movimento.getQuantidade()
-                + " moedas\n\nApresente este código na empresa em até sete dias após o envio ao aluno.";
+        String corpo = emissores.get(vantagem.getCategoria()).emitir(movimento, aluno);
         notificacoes.save(new NotificacaoEmail(movimento, aluno.getEmail(), "Seu cupom de vantagem estudantil", corpo, true));
         notificacoes.save(new NotificacaoEmail(movimento, vantagem.getEmpresa().getEmail(), "Cupom resgatado na sua empresa", corpo));
         movimentos.flush();

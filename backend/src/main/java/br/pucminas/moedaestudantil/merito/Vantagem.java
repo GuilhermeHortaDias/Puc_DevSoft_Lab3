@@ -13,10 +13,19 @@ public class Vantagem {
     @Column(nullable = false) private long custo;
     @Column(nullable = false, columnDefinition = "bytea") private byte[] foto;
     @Column(name = "tipo_foto", nullable = false, length = 40) private String tipoFoto;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 16)
+    private CategoriaVantagem categoria;
+    @Embedded
+    private DadosComprovante dadosComprovante;
+
     protected Vantagem() {}
-    public Vantagem(EmpresaParceira empresa, String descricao, long custo, byte[] foto, String tipoFoto) {
+    public Vantagem(EmpresaParceira empresa, String descricao, long custo, byte[] foto, String tipoFoto,
+                    CategoriaVantagem categoria, DadosComprovante dadosComprovante) {
         id = UUID.randomUUID(); this.empresa = empresa; this.descricao = descricao; this.custo = custo;
         this.foto = foto; this.tipoFoto = tipoFoto;
+        this.categoria = categoria;
+        this.dadosComprovante = dadosComprovante;
     }
     public UUID getId() { return id; }
     public EmpresaParceira getEmpresa() { return empresa; }
@@ -24,4 +33,6 @@ public class Vantagem {
     public long getCusto() { return custo; }
     public byte[] getFoto() { return foto; }
     public String getTipoFoto() { return tipoFoto; }
+    public CategoriaVantagem getCategoria() { return categoria; }
+    DadosComprovante getDadosComprovante() { return dadosComprovante; }
 }

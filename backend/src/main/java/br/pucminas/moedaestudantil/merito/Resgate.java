@@ -26,11 +26,16 @@ public class Resgate {
     @Column(name = "expira_em")
     private Instant expiraEm;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "categoria_comprovante", nullable = false, length = 16)
+    private CategoriaVantagem categoriaComprovante;
+
     protected Resgate() {}
 
     Resgate(Movimentacao movimentacao) {
         this.movimentacao = movimentacao;
         estado = EstadoResgate.SOLICITADO;
+        categoriaComprovante = movimentacao.getVantagem().getCategoria();
     }
 
     void registrarEnvio(Instant agora) {
@@ -66,7 +71,7 @@ public class Resgate {
     }
 
     MeritoDtos.ResgateSituacao situacao() {
-        return new MeritoDtos.ResgateSituacao(estado, expiraEm);
+        return new MeritoDtos.ResgateSituacao(estado, expiraEm, categoriaComprovante);
     }
 
     UUID getId() { return id; }

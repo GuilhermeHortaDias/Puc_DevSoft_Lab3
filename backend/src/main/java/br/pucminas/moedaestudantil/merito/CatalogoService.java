@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.server.ResponseStatusException;
 import javax.imageio.ImageIO;
@@ -34,6 +35,8 @@ public class CatalogoService {
     @Transactional
     public VantagemSaida cadastrar(String login, @NotNull @Valid VantagemEntrada entrada) {
         var usuario = atual.exigir(login, "EMPRESA");
+        var categoria = entrada.categoria() != null ? entrada.categoria() : CategoriaVantagem.GERAL;
+        var dados = dadosComprovante(categoria, entrada);
         var arquivo = entrada.foto();
         if (arquivo.isEmpty() || arquivo.getSize() > 2 * 1024 * 1024) {
             throw erro(HttpStatus.BAD_REQUEST, "Adicione uma foto PNG ou JPEG de até 2 MB.");
@@ -58,7 +61,8 @@ public class CatalogoService {
                 } finally { leitor.dispose(); }
             }
             var empresa = empresas.findById(usuario.getId()).orElseThrow();
-            return saida(vantagens.saveAndFlush(new Vantagem(empresa, entrada.descricao().strip(), entrada.custo(), foto, tipo)));
+            return saida(vantagens.saveAndFlush(new Vantagem(empresa, entrada.descricao().strip(),
+                entrada.custo(), foto, tipo, categoria, dados)));
         } catch (IOException exception) {
             throw erro(HttpStatus.BAD_REQUEST, "Não foi possível ler a foto. Use PNG ou JPEG válido.");
         }
@@ -73,8 +77,35 @@ public class CatalogoService {
         return new FotoSaida(vantagem.getTipoFoto(), vantagem.getFoto());
     }
     private VantagemSaida saida(Vantagem vantagem) {
+        var dados = vantagem.getDadosComprovante();
         return new VantagemSaida(vantagem.getId(), vantagem.getEmpresa().getId(), vantagem.getEmpresa().getNome(),
-                vantagem.getDescricao(), vantagem.getCusto(), "/api/vantagens/" + vantagem.getId() + "/foto");
+                vantagem.getDescricao(), vantagem.getCusto(), "/api/vantagens/" + vantagem.getId() + "/foto",
+                vantagem.getCategoria(), dados == null ? null : dados.percentual(),
+                dados == null ? null : dados.valor(), dados == null ? null : dados.produto());
+    }
+
+    private DadosComprovante dadosComprovante(CategoriaVantagem categoria, VantagemEntrada entrada) {
+        var percentual = entrada.percentualBeneficio();
+        var valor = entrada.valorBeneficio();
+        return switch (categoria) {
+            case GERAL -> null;
+            case RESTAURANTE -> {
+                if ((percentual == null) == (valor == null) || !StringUtils.hasText(entrada.instrucoes())) {
+                    throw erro(HttpStatus.BAD_REQUEST, "Informe um desconto em percentual ou em reais e as instruções de uso.");
+                }
+                yield new DadosComprovante(percentual, valor, null, entrada.instrucoes().strip());
+            }
+            case MENSALIDADE -> {
+                if (valor == null) throw erro(HttpStatus.BAD_REQUEST, "Informe o valor do desconto na mensalidade.");
+                yield new DadosComprovante(null, valor, null, null);
+            }
+            case PRODUTO -> {
+                if (!StringUtils.hasText(entrada.produto()) || !StringUtils.hasText(entrada.instrucoes())) {
+                    throw erro(HttpStatus.BAD_REQUEST, "Informe o produto e as instruções de retirada.");
+                }
+                yield new DadosComprovante(null, null, entrada.produto().strip(), entrada.instrucoes().strip());
+            }
+        };
     }
     private ResponseStatusException erro(HttpStatus status, String mensagem) { return new ResponseStatusException(status, mensagem); }
 }
