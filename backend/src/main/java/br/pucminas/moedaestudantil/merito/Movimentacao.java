@@ -44,9 +44,9 @@ public class Movimentacao {
     public static Movimentacao devolucao(Movimentacao original, Conta destino) {
         var movimento = new Movimentacao("DEVOLUCAO_RESGATE", original.getQuantidade(), destino.getTitular(), UUID.randomUUID());
         movimento.destino = destino;
-        movimento.vantagem = original.vantagem;
-        movimento.descricaoVantagem = original.descricaoVantagem;
-        movimento.resgateOriginalId = original.id;
+        movimento.vantagem = original.getVantagem();
+        movimento.descricaoVantagem = original.getDescricaoVantagem();
+        movimento.resgateOriginalId = original.getId();
         return movimento;
     }
     public UUID getId() { return id; }
