@@ -2,9 +2,12 @@ package br.pucminas.moedaestudantil.merito;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import java.util.UUID;
-import java.util.List;
+import java.util.Optional;
 import java.time.Instant;
 public interface NotificacaoRepository extends JpaRepository<NotificacaoEmail, UUID> {
-    @Query(value = "select * from notificacao where estado <> 'ENVIADA' and proxima_tentativa <= :agora order by proxima_tentativa limit 10 for update skip locked", nativeQuery = true)
-    List<NotificacaoEmail> pendentes(Instant agora);
+    @Query(value = """
+        select * from notificacao where estado in ('PENDENTE', 'FALHA') and proxima_tentativa <= :agora
+        order by proxima_tentativa, id limit 1 for update skip locked
+        """, nativeQuery = true)
+    Optional<NotificacaoEmail> proximaPendente(Instant agora);
 }

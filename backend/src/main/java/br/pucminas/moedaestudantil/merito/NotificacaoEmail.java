@@ -16,14 +16,22 @@ public class NotificacaoEmail {
     @Column(nullable = false) private int tentativas;
     @Column(name = "proxima_tentativa", nullable = false) private Instant proximaTentativa;
     @Column(name = "ultimo_erro", length = 300) private String ultimoErro;
+    @Column(name = "libera_resgate", nullable = false) private boolean liberaResgate;
     protected NotificacaoEmail() {}
     public NotificacaoEmail(Movimentacao movimentacao, String destinatario, String assunto, String conteudo) {
+        this(movimentacao, destinatario, assunto, conteudo, false);
+    }
+    public NotificacaoEmail(Movimentacao movimentacao, String destinatario, String assunto, String conteudo, boolean liberaResgate) {
         id = UUID.randomUUID(); this.movimentacao = movimentacao; this.destinatario = destinatario;
         this.assunto = assunto; this.conteudo = conteudo; estado = "PENDENTE"; proximaTentativa = Instant.now();
+        this.liberaResgate = liberaResgate;
     }
     public String getDestinatario() { return destinatario; }
     public String getAssunto() { return assunto; }
     public String getConteudo() { return conteudo; }
+    Movimentacao getMovimentacao() { return movimentacao; }
+    boolean liberaResgate() { return liberaResgate; }
+    void dispensar() { estado = "DISPENSADA"; ultimoErro = null; }
     public void enviada() { tentativas++; estado = "ENVIADA"; ultimoErro = null; }
     public void falhou() {
         tentativas++; estado = "FALHA";

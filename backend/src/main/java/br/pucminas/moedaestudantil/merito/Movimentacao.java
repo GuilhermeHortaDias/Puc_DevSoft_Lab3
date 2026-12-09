@@ -20,6 +20,7 @@ public class Movimentacao {
     @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "vantagem_id") private Vantagem vantagem;
     @Column(name = "descricao_vantagem", length = 2000) private String descricaoVantagem;
     @Column(name = "cupom_codigo", unique = true, length = 40) private String cupomCodigo;
+    @Column(name = "resgate_original_id", unique = true) private UUID resgateOriginalId;
     private Integer ano;
     private Integer semestre;
     protected Movimentacao() {}
@@ -39,6 +40,14 @@ public class Movimentacao {
     public static Movimentacao credito(Conta destino, int ano, int semestre, UUID requisicaoId) {
         var m = new Movimentacao("CREDITO_SEMESTRAL", 1000, destino.getTitular(), requisicaoId);
         m.destino = destino; m.ano = ano; m.semestre = semestre; return m;
+    }
+    public static Movimentacao devolucao(Movimentacao original, Conta destino) {
+        var movimento = new Movimentacao("DEVOLUCAO_RESGATE", original.getQuantidade(), destino.getTitular(), UUID.randomUUID());
+        movimento.destino = destino;
+        movimento.vantagem = original.vantagem;
+        movimento.descricaoVantagem = original.descricaoVantagem;
+        movimento.resgateOriginalId = original.id;
+        return movimento;
     }
     public UUID getId() { return id; }
     public String getTipo() { return tipo; }

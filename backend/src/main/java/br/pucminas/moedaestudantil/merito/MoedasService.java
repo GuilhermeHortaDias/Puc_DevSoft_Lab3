@@ -23,17 +23,23 @@ public class MoedasService {
     private final AlunoRepository alunos;
     private final VantagemRepository vantagens;
     private final NotificacaoRepository notificacoes;
+    private final ResgateRepository resgates;
     public MoedasService(UsuarioAtual atual, ContaRepository contas, MovimentacaoRepository movimentos,
                          ProfessorRepository professores, AlunoRepository alunos, VantagemRepository vantagens,
-                         NotificacaoRepository notificacoes) {
+                         NotificacaoRepository notificacoes, ResgateRepository resgates) {
         this.atual = atual; this.contas = contas; this.movimentos = movimentos; this.professores = professores;
-        this.alunos = alunos; this.vantagens = vantagens; this.notificacoes = notificacoes;
+        this.alunos = alunos; this.vantagens = vantagens; this.notificacoes = notificacoes; this.resgates = resgates;
     }
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public ContaSaida consultar(String login) {
         var usuario = atual.exigir(login, "ALUNO", "PROFESSOR");
         var conta = contas.findByTitularId(usuario.getId()).orElseThrow();
-        return new ContaSaida(conta.getSaldo(), movimentos.extrato(usuario.getId()).stream().map(m -> saida(m, usuario.getId())).toList());
+        var extrato = movimentos.extrato(usuario.getId());
+        var ids = extrato.stream().filter(m -> "RESGATE".equals(m.getTipo())).map(Movimentacao::getId).toList();
+        Map<UUID, ResgateSituacao> situacoes = new HashMap<>();
+        resgates.findAllById(ids).forEach(r -> situacoes.put(r.getId(), r.situacao()));
+        return new ContaSaida(conta.getSaldo(), extrato.stream()
+            .map(m -> saida(m, usuario.getId(), situacoes.get(m.getId()))).toList());
     }
     @Transactional
     public ExtratoSaida enviar(String login, @NotNull @Valid EnvioEntrada entrada) {
@@ -63,7 +69,7 @@ public class MoedasService {
                 + ".\n\nVocê recebeu " + entrada.quantidade() + " moedas de " + professor.getNome()
                 + ".\nMotivo: " + entrada.motivo().strip() + "\n\nConsulte seu saldo e extrato no sistema."));
         movimentos.flush();
-        return saida(movimento, usuario.getId());
+        return saida(movimento, usuario.getId(), null);
     }
     @Transactional
     public ExtratoSaida resgatar(String login, @NotNull @Valid ResgateEntrada entrada) {
@@ -79,25 +85,26 @@ public class MoedasService {
         if (vantagem.getCusto() > origem.getSaldo()) throw erro(HttpStatus.BAD_REQUEST, "Saldo insuficiente para resgatar esta vantagem.");
         origem.debitar(vantagem.getCusto());
         var movimento = movimentos.save(Movimentacao.resgate(origem, vantagem, entrada.requisicaoId()));
+        var resgate = resgates.save(new Resgate(movimento));
         var aluno = alunos.findById(usuario.getId()).orElseThrow();
         String corpo = "Cupom para troca presencial\n\nCódigo: " + movimento.getCupomCodigo()
                 + "\nAluno: " + aluno.getNome() + "\nEmpresa: " + vantagem.getEmpresa().getNome()
                 + "\nVantagem: " + movimento.getDescricaoVantagem() + "\nCusto: " + movimento.getQuantidade()
-                + " moedas\n\nApresente este código na empresa para conferência presencial.";
-        notificacoes.save(new NotificacaoEmail(movimento, aluno.getEmail(), "Seu cupom de vantagem estudantil", corpo));
+                + " moedas\n\nApresente este código na empresa em até sete dias após o envio ao aluno.";
+        notificacoes.save(new NotificacaoEmail(movimento, aluno.getEmail(), "Seu cupom de vantagem estudantil", corpo, true));
         notificacoes.save(new NotificacaoEmail(movimento, vantagem.getEmpresa().getEmail(), "Cupom resgatado na sua empresa", corpo));
         movimentos.flush();
-        return saida(movimento, usuario.getId());
+        return saida(movimento, usuario.getId(), resgate.situacao());
     }
     private ExtratoSaida repetirEnvio(Movimentacao m, EnvioEntrada entrada, UUID usuario) {
         if (!"RECONHECIMENTO".equals(m.getTipo()) || m.getQuantidade() != entrada.quantidade()
                 || !m.getDestino().getTitular().getId().equals(entrada.alunoId())
                 || !Objects.equals(m.getMotivo(), entrada.motivo().strip())) throw conflito();
-        return saida(m, usuario);
+        return saida(m, usuario, null);
     }
     private ExtratoSaida repetirResgate(Movimentacao m, ResgateEntrada entrada, UUID usuario) {
         if (!"RESGATE".equals(m.getTipo()) || !m.getVantagem().getId().equals(entrada.vantagemId())) throw conflito();
-        return saida(m, usuario);
+        return saida(m, usuario, resgates.findById(m.getId()).map(Resgate::situacao).orElse(null));
     }
     private Conta conta(List<Conta> lista, UUID titular) {
         return lista.stream().filter(c -> c.getTitular().getId().equals(titular)).findFirst()
@@ -107,7 +114,7 @@ public class MoedasService {
         try { conta.creditar(quantidade); }
         catch (ArithmeticException e) { throw erro(HttpStatus.CONFLICT, "O saldo de destino excederia o limite suportado."); }
     }
-    private ExtratoSaida saida(Movimentacao m, UUID usuario) {
+    private ExtratoSaida saida(Movimentacao m, UUID usuario, ResgateSituacao resgate) {
         boolean entrada = m.getDestino() != null && m.getDestino().getTitular().getId().equals(usuario);
         String descricao;
         String contraparte = null;
@@ -119,10 +126,14 @@ public class MoedasService {
                         : alunos.findById(m.getDestino().getTitular().getId()).orElseThrow().getNome();
             }
             case "RESGATE" -> { descricao = m.getDescricaoVantagem(); contraparte = m.getVantagem().getEmpresa().getNome(); }
+            case "DEVOLUCAO_RESGATE" -> {
+                descricao = "Devolução de resgate: " + m.getDescricaoVantagem();
+                contraparte = m.getVantagem().getEmpresa().getNome();
+            }
             default -> throw new IllegalStateException("Tipo de movimentação desconhecido.");
         }
         return new ExtratoSaida(m.getId(), m.getTipo(), m.getDataHora(), m.getQuantidade(), entrada ? "ENTRADA" : "SAIDA",
-                descricao, contraparte, m.getMotivo(), m.getCupomCodigo());
+                descricao, contraparte, m.getMotivo(), m.getCupomCodigo(), resgate);
     }
     private ResponseStatusException conflito() { return erro(HttpStatus.CONFLICT, "Identificação já utilizada para outra operação. Atualize os dados antes de tentar novamente."); }
     private ResponseStatusException erro(HttpStatus status, String mensagem) { return new ResponseStatusException(status, mensagem); }

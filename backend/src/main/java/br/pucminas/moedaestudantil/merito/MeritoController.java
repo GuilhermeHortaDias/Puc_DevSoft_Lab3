@@ -15,8 +15,10 @@ public class MeritoController {
     private final ProfessorService professores;
     private final MoedasService moedas;
     private final CatalogoService catalogo;
-    public MeritoController(ProfessorService professores, MoedasService moedas, CatalogoService catalogo) {
-        this.professores = professores; this.moedas = moedas; this.catalogo = catalogo;
+    private final ResgateService resgates;
+    public MeritoController(ProfessorService professores, MoedasService moedas, CatalogoService catalogo,
+                            ResgateService resgates) {
+        this.professores = professores; this.moedas = moedas; this.catalogo = catalogo; this.resgates = resgates;
     }
     @GetMapping("/professores/me") public ProfessorSaida professor(Authentication auth) { return professores.consultar(auth.getName()); }
     @GetMapping("/professores/alunos") public List<AlunoResumo> alunos(Authentication auth) { return professores.alunos(auth.getName()); }
@@ -26,6 +28,15 @@ public class MeritoController {
     }
     @PostMapping("/moedas/resgates") public ResponseEntity<ExtratoSaida> resgatar(Authentication auth, @Valid @RequestBody ResgateEntrada entrada) {
         return ResponseEntity.status(HttpStatus.CREATED).body(moedas.resgatar(auth.getName(), entrada));
+    }
+    @PostMapping("/moedas/resgates/confirmacoes")
+    public ResgateSituacao confirmarCupom(Authentication auth, @Valid @RequestBody ConfirmacaoCupomEntrada entrada) {
+        return resgates.confirmar(auth.getName(), entrada.codigo());
+    }
+
+    @PostMapping("/moedas/resgates/{id}/cancelamento")
+    public ResgateSituacao cancelarResgate(Authentication auth, @PathVariable UUID id) {
+        return resgates.cancelar(auth.getName(), id);
     }
     @GetMapping("/vantagens") public List<VantagemSaida> vantagens(Authentication auth) { return catalogo.listar(auth.getName()); }
     @PostMapping(value = "/vantagens", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

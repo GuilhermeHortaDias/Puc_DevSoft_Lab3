@@ -18,7 +18,10 @@ public final class MeritoDtos {
     public record EnvioEntrada(@NotNull UUID alunoId, @Positive long quantidade,
                               @NotBlank @Size(max = 2000) String motivo, @NotNull UUID requisicaoId) {}
     public record ResgateEntrada(@NotNull UUID vantagemId, @NotNull UUID requisicaoId) {}
+    public record ConfirmacaoCupomEntrada(@NotBlank @Size(max = 40) String codigo) {}
+    public record ResgateSituacao(EstadoResgate estado, Instant expiraEm) {}
     public record ExtratoSaida(UUID id, String tipo, Instant dataHora, long quantidade, String direcao,
-                              String descricao, String contraparte, String motivo, String cupomCodigo) {}
+                              String descricao, String contraparte, String motivo, String cupomCodigo,
+                              ResgateSituacao resgate) {}
     public record ContaSaida(long saldo, List<ExtratoSaida> extrato) {}
 }
