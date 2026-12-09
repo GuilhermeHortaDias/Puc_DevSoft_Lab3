@@ -18,14 +18,18 @@ public class Vantagem {
     private CategoriaVantagem categoria;
     @Embedded
     private DadosComprovante dadosComprovante;
+    @Embedded
+    private ParametrosBeneficio parametrosBeneficio;
 
     protected Vantagem() {}
     public Vantagem(EmpresaParceira empresa, String descricao, long custo, byte[] foto, String tipoFoto,
-                    CategoriaVantagem categoria, DadosComprovante dadosComprovante) {
+                    CategoriaVantagem categoria, DadosComprovante dadosComprovante,
+                    ParametrosBeneficio parametrosBeneficio) {
         id = UUID.randomUUID(); this.empresa = empresa; this.descricao = descricao; this.custo = custo;
         this.foto = foto; this.tipoFoto = tipoFoto;
         this.categoria = categoria;
         this.dadosComprovante = dadosComprovante;
+        this.parametrosBeneficio = parametrosBeneficio;
     }
     public UUID getId() { return id; }
     public EmpresaParceira getEmpresa() { return empresa; }
@@ -35,4 +39,9 @@ public class Vantagem {
     public String getTipoFoto() { return tipoFoto; }
     public CategoriaVantagem getCategoria() { return categoria; }
     DadosComprovante getDadosComprovante() { return dadosComprovante; }
+    ParametrosBeneficio getParametrosBeneficio() { return parametrosBeneficio; }
+
+    long calcularCusto(long saldo) {
+        return parametrosBeneficio.calcular(custo, saldo);
+    }
 }

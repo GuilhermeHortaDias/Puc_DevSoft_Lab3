@@ -39,6 +39,10 @@ public class MeritoController {
         return resgates.cancelar(auth.getName(), id);
     }
     @GetMapping("/vantagens") public List<VantagemSaida> vantagens(Authentication auth) { return catalogo.listar(auth.getName()); }
+    @GetMapping("/vantagens/{id}/cotacao")
+    public CotacaoSaida cotar(Authentication auth, @PathVariable UUID id) {
+        return moedas.cotar(auth.getName(), id);
+    }
     @PostMapping(value = "/vantagens", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<VantagemSaida> cadastrar(Authentication auth, @Valid @ModelAttribute VantagemEntrada entrada) {
         var vantagem = catalogo.cadastrar(auth.getName(), entrada);

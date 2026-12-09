@@ -41,6 +41,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/moedas/resgates/confirmacoes").hasRole("EMPRESA")
                 .requestMatchers(HttpMethod.POST, "/api/moedas/resgates/*/cancelamento").hasRole("ALUNO")
                 .requestMatchers(HttpMethod.POST, "/api/vantagens").hasRole("EMPRESA")
+                .requestMatchers(HttpMethod.GET, "/api/vantagens/*/cotacao").hasRole("ALUNO")
                 .requestMatchers(HttpMethod.GET, "/api/vantagens", "/api/vantagens/**").hasAnyRole("ALUNO", "EMPRESA")
                 .requestMatchers("/api/alunos", "/api/alunos/**").hasRole("ALUNO")
                 .requestMatchers("/api/empresas", "/api/empresas/**").hasRole("EMPRESA")

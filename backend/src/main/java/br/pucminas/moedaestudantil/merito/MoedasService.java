@@ -77,6 +77,14 @@ public class MoedasService {
         movimentos.flush();
         return saida(movimento, usuario.getId(), null);
     }
+    public CotacaoSaida cotar(String login, UUID vantagemId) {
+        var aluno = atual.exigir(login, "ALUNO");
+        var vantagem = vantagemDisponivel(vantagemId);
+        var conta = contas.findByTitularId(aluno.getId()).orElseThrow();
+        long custo = vantagem.calcularCusto(conta.getSaldo());
+        return new CotacaoSaida(custo, conta.getSaldo() >= custo);
+    }
+
     @Transactional
     public ExtratoSaida resgatar(String login, @NotNull @Valid ResgateEntrada entrada) {
         var usuario = atual.exigir(login, "ALUNO");
@@ -85,12 +93,17 @@ public class MoedasService {
         var origem = conta(contas.bloquearTitulares(List.of(usuario.getId())), usuario.getId());
         anterior = movimentos.findBySolicitanteIdAndRequisicaoId(usuario.getId(), entrada.requisicaoId());
         if (anterior.isPresent()) return repetirResgate(anterior.get(), entrada, usuario.getId());
-        var vantagem = vantagens.findById(entrada.vantagemId())
-                .filter(v -> v.getEmpresa().getUsuario().isAtivo())
-                .orElseThrow(() -> erro(HttpStatus.BAD_REQUEST, "Vantagem indisponível."));
-        if (vantagem.getCusto() > origem.getSaldo()) throw erro(HttpStatus.BAD_REQUEST, "Saldo insuficiente para resgatar esta vantagem.");
-        origem.debitar(vantagem.getCusto());
-        var movimento = movimentos.save(Movimentacao.resgate(origem, vantagem, entrada.requisicaoId()));
+        var vantagem = vantagemDisponivel(entrada.vantagemId());
+        long custo = vantagem.calcularCusto(origem.getSaldo());
+        if (entrada.custoEsperado() == null && vantagem.getParametrosBeneficio().politica() != PoliticaBeneficio.CUSTO_FIXO) {
+            throw erro(HttpStatus.CONFLICT, "Consulte o custo da vantagem antes de confirmar o resgate.");
+        }
+        if (entrada.custoEsperado() != null && entrada.custoEsperado() != custo) {
+            throw erro(HttpStatus.CONFLICT, "O custo mudou. Confira o novo valor e confirme novamente.");
+        }
+        if (custo > origem.getSaldo()) throw erro(HttpStatus.BAD_REQUEST, "Saldo insuficiente para resgatar esta vantagem.");
+        origem.debitar(custo);
+        var movimento = movimentos.save(Movimentacao.resgate(origem, vantagem, custo, entrada.requisicaoId()));
         var resgate = resgates.save(new Resgate(movimento));
         var aluno = alunos.findById(usuario.getId()).orElseThrow();
         String corpo = emissores.get(vantagem.getCategoria()).emitir(movimento, aluno);
@@ -106,8 +119,15 @@ public class MoedasService {
         return saida(m, usuario, null);
     }
     private ExtratoSaida repetirResgate(Movimentacao m, ResgateEntrada entrada, UUID usuario) {
-        if (!"RESGATE".equals(m.getTipo()) || !m.getVantagem().getId().equals(entrada.vantagemId())) throw conflito();
+        if (!"RESGATE".equals(m.getTipo()) || !m.getVantagem().getId().equals(entrada.vantagemId())
+                || (entrada.custoEsperado() != null && entrada.custoEsperado() != m.getQuantidade())) throw conflito();
         return saida(m, usuario, resgates.findById(m.getId()).map(Resgate::situacao).orElse(null));
+    }
+
+    private Vantagem vantagemDisponivel(UUID id) {
+        return vantagens.findById(id)
+            .filter(vantagem -> vantagem.getEmpresa().getUsuario().isAtivo())
+            .orElseThrow(() -> erro(HttpStatus.BAD_REQUEST, "Vantagem indisponível."));
     }
     private Conta conta(List<Conta> lista, UUID titular) {
         return lista.stream().filter(c -> c.getTitular().getId().equals(titular)).findFirst()

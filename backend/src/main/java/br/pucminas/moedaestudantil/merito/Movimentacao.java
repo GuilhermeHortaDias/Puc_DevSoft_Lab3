@@ -32,8 +32,8 @@ public class Movimentacao {
         var m = new Movimentacao("RECONHECIMENTO", quantidade, origem.getTitular(), requisicaoId);
         m.origem = origem; m.destino = destino; m.motivo = motivo; return m;
     }
-    public static Movimentacao resgate(Conta origem, Vantagem vantagem, UUID requisicaoId) {
-        var m = new Movimentacao("RESGATE", vantagem.getCusto(), origem.getTitular(), requisicaoId);
+    public static Movimentacao resgate(Conta origem, Vantagem vantagem, long custo, UUID requisicaoId) {
+        var m = new Movimentacao("RESGATE", custo, origem.getTitular(), requisicaoId);
         m.origem = origem; m.vantagem = vantagem; m.descricaoVantagem = vantagem.getDescricao();
         m.cupomCodigo = UUID.randomUUID().toString(); return m;
     }

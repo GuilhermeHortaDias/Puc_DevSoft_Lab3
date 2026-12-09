@@ -17,14 +17,18 @@ public final class MeritoDtos {
                                   CategoriaVantagem categoria,
                                   @Min(1) @Max(100) Integer percentualBeneficio,
                                   @Positive @Digits(integer = 10, fraction = 2) BigDecimal valorBeneficio,
-                                  @Size(max = 200) String produto, @Size(max = 1000) String instrucoes) {}
+                                  @Size(max = 200) String produto, @Size(max = 1000) String instrucoes,
+                                  PoliticaBeneficio politica, @Positive Long descontoMoedas,
+                                  @Positive Long faixaSaldo, @Min(1) @Max(100) Integer percentualPorFaixa) {}
     public record VantagemSaida(UUID id, UUID empresaId, String empresa, String descricao, long custo,
                                 String fotoUrl, CategoriaVantagem categoria, Integer percentualBeneficio,
-                                BigDecimal valorBeneficio, String produto) {}
+                                BigDecimal valorBeneficio, String produto, PoliticaBeneficio politica,
+                                Long descontoMoedas, Long faixaSaldo, Integer percentualPorFaixa) {}
     public record FotoSaida(String tipo, byte[] bytes) {}
     public record EnvioEntrada(@NotNull UUID alunoId, @Positive long quantidade,
                               @NotBlank @Size(max = 2000) String motivo, @NotNull UUID requisicaoId) {}
-    public record ResgateEntrada(@NotNull UUID vantagemId, @NotNull UUID requisicaoId) {}
+    public record CotacaoSaida(long custo, boolean saldoSuficiente) {}
+    public record ResgateEntrada(@NotNull UUID vantagemId, @NotNull UUID requisicaoId, @Positive Long custoEsperado) {}
     public record ConfirmacaoCupomEntrada(@NotBlank @Size(max = 40) String codigo) {}
     public record ResgateSituacao(EstadoResgate estado, Instant expiraEm, CategoriaVantagem categoriaComprovante) {}
     public record ExtratoSaida(UUID id, String tipo, Instant dataHora, long quantidade, String direcao,

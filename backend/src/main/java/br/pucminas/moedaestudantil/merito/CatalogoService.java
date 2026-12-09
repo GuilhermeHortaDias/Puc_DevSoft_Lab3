@@ -37,6 +37,12 @@ public class CatalogoService {
         var usuario = atual.exigir(login, "EMPRESA");
         var categoria = entrada.categoria() != null ? entrada.categoria() : CategoriaVantagem.GERAL;
         var dados = dadosComprovante(categoria, entrada);
+        var politica = entrada.politica() == null ? PoliticaBeneficio.CUSTO_FIXO : entrada.politica();
+        var parametros = new ParametrosBeneficio(politica, entrada.descontoMoedas(),
+            entrada.faixaSaldo(), entrada.percentualPorFaixa());
+        if (!politica.aceita(entrada.custo(), parametros)) {
+            throw erro(HttpStatus.BAD_REQUEST, "Confira os parâmetros da política. O desconto fixo deve ser menor que o custo base.");
+        }
         var arquivo = entrada.foto();
         if (arquivo.isEmpty() || arquivo.getSize() > 2 * 1024 * 1024) {
             throw erro(HttpStatus.BAD_REQUEST, "Adicione uma foto PNG ou JPEG de até 2 MB.");
@@ -62,7 +68,7 @@ public class CatalogoService {
             }
             var empresa = empresas.findById(usuario.getId()).orElseThrow();
             return saida(vantagens.saveAndFlush(new Vantagem(empresa, entrada.descricao().strip(),
-                entrada.custo(), foto, tipo, categoria, dados)));
+                entrada.custo(), foto, tipo, categoria, dados, parametros)));
         } catch (IOException exception) {
             throw erro(HttpStatus.BAD_REQUEST, "Não foi possível ler a foto. Use PNG ou JPEG válido.");
         }
@@ -78,10 +84,13 @@ public class CatalogoService {
     }
     private VantagemSaida saida(Vantagem vantagem) {
         var dados = vantagem.getDadosComprovante();
+        var parametros = vantagem.getParametrosBeneficio();
         return new VantagemSaida(vantagem.getId(), vantagem.getEmpresa().getId(), vantagem.getEmpresa().getNome(),
                 vantagem.getDescricao(), vantagem.getCusto(), "/api/vantagens/" + vantagem.getId() + "/foto",
                 vantagem.getCategoria(), dados == null ? null : dados.percentual(),
-                dados == null ? null : dados.valor(), dados == null ? null : dados.produto());
+                dados == null ? null : dados.valor(), dados == null ? null : dados.produto(),
+                parametros.politica(), parametros.descontoMoedas(), parametros.faixaSaldo(),
+                parametros.percentualPorFaixa());
     }
 
     private DadosComprovante dadosComprovante(CategoriaVantagem categoria, VantagemEntrada entrada) {
