@@ -44,9 +44,13 @@ export interface AlunoDestinatario {
   nome: string
   curso: string
 }
+export interface ResgateSituacao {
+  estado: 'SOLICITADO' | 'AGUARDANDO_UTILIZACAO' | 'CONFIRMADO' | 'CANCELADO' | 'EXPIRADO'
+  expiraEm: string | null
+}
 export interface Movimentacao {
   id: string
-  tipo: 'CREDITO_SEMESTRAL' | 'RECONHECIMENTO' | 'RESGATE'
+  tipo: 'CREDITO_SEMESTRAL' | 'RECONHECIMENTO' | 'RESGATE' | 'DEVOLUCAO_RESGATE'
   dataHora: string
   quantidade: number
   direcao: 'ENTRADA' | 'SAIDA'
@@ -54,6 +58,7 @@ export interface Movimentacao {
   contraparte: string | null
   motivo: string | null
   cupomCodigo: string | null
+  resgate: ResgateSituacao | null
 }
 export interface Conta {
   saldo: number

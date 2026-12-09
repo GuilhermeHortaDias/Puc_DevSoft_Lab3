@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { mensagemErro, request } from './api'
 import type { Movimentacao, Sessao, Vantagem } from './api'
 import useOperacao from './useOperacao'
+import { ConfirmarCupom, DadosCupom } from './Cupons'
 
 const numeros = new Intl.NumberFormat('pt-BR')
 
@@ -175,6 +176,7 @@ export default function VantagensArea({
   return (
     <div className="activity-stack">
       {empresa && <CadastroVantagem onSuccess={() => setVersao((v) => v + 1)} />}
+      {empresa && <ConfirmarCupom />}
       <div className="section-heading">
         <h2>{empresa ? 'Minhas vantagens' : 'Vantagens para você'}</h2>
         <button
@@ -197,16 +199,10 @@ export default function VantagensArea({
       )}
       {cupom && (
         <section className="notice success coupon-result" role="status">
-          <h2>Resgate confirmado</h2>
-          <p>
-            {numeros.format(cupom.quantidade)} moedas debitadas. Apresente este código na empresa
-            para a troca presencial:
-          </p>
-          <strong className="coupon-code">{cupom.cupomCodigo}</strong>
-          <p>
-            Os emails para você e para a empresa serão processados após a confirmação. O código
-            também está disponível no seu extrato.
-          </p>
+          <h2>Resgate registrado</h2>
+          <p>{numeros.format(cupom.quantidade)} moedas debitadas no resgate original.</p>
+          {cupom.cupomCodigo && <DadosCupom codigo={cupom.cupomCodigo} situacao={cupom.resgate} />}
+          <p>Consulte o saldo e o extrato para acompanhar o resgate.</p>
         </section>
       )}
       {confirmarVisivel && (

@@ -3,6 +3,7 @@ import { mensagemErro, request } from './api'
 import type { AlunoDestinatario, Conta, Movimentacao, Sessao } from './api'
 import type { FormEvent } from 'react'
 import useOperacao from './useOperacao'
+import { DadosCupom } from './Cupons'
 
 const numeros = new Intl.NumberFormat('pt-BR')
 const datas = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
@@ -20,10 +21,33 @@ export function Saldo({ saldo }: { saldo: number }) {
   )
 }
 
-export function Extrato({ itens }: { itens: Movimentacao[] }) {
+export function Extrato({ itens, onRefresh }: { itens: Movimentacao[]; onRefresh: () => void }) {
+  const [cancelando, setCancelando] = useState<string | null>(null)
+  const [erroCancelamento, setErroCancelamento] = useState<string | null>(null)
+
+  async function cancelar(id: string) {
+    if (cancelando || !window.confirm('Cancelar este resgate e devolver as moedas ao seu saldo?'))
+      return
+    setCancelando(id)
+    setErroCancelamento(null)
+    try {
+      await request(`/moedas/resgates/${id}/cancelamento`, { method: 'POST' })
+    } catch (erro) {
+      setErroCancelamento(mensagemErro(erro))
+    } finally {
+      setCancelando(null)
+      onRefresh()
+    }
+  }
+
   return (
     <section className="panel extrato-panel" aria-labelledby="extrato-titulo">
       <h2 id="extrato-titulo">Extrato de moedas</h2>
+      {erroCancelamento && (
+        <p className="notice error" role="alert">
+          {erroCancelamento}
+        </p>
+      )}
       {itens.length === 0 ? (
         <p className="empty-state">Nenhuma movimentação por enquanto.</p>
       ) : (
@@ -37,6 +61,7 @@ export function Extrato({ itens }: { itens: Movimentacao[] }) {
                       CREDITO_SEMESTRAL: 'Crédito semestral',
                       RECONHECIMENTO: 'Reconhecimento',
                       RESGATE: 'Resgate de vantagem',
+                      DEVOLUCAO_RESGATE: 'Devolução de resgate',
                     }[item.tipo]}
                 </h3>
                 <strong className={item.direcao === 'ENTRADA' ? 'amount-in' : 'amount-out'}>
@@ -50,11 +75,17 @@ export function Extrato({ itens }: { itens: Movimentacao[] }) {
               <time dateTime={item.dataHora}>{datas.format(new Date(item.dataHora))}</time>
               {item.contraparte && <p>{item.contraparte}</p>}
               {item.motivo && <p className="transaction-reason">{item.motivo}</p>}
-              {item.cupomCodigo && (
-                <p>
-                  Cupom: <code className="coupon-code">{item.cupomCodigo}</code> · Apresente na
-                  empresa para a troca presencial.
-                </p>
+              {item.cupomCodigo && <DadosCupom codigo={item.cupomCodigo} situacao={item.resgate} />}
+              {(item.resgate?.estado === 'SOLICITADO' ||
+                item.resgate?.estado === 'AGUARDANDO_UTILIZACAO') && (
+                <button
+                  type="button"
+                  className="button secondary small-button"
+                  disabled={cancelando !== null}
+                  onClick={() => void cancelar(item.id)}
+                >
+                  {cancelando === item.id ? 'Cancelando…' : 'Cancelar resgate'}
+                </button>
               )}
             </li>
           ))}
@@ -294,7 +325,7 @@ export default function ContaArea({
               </section>
             )}
           </div>
-          <Extrato itens={conta.extrato} />
+          <Extrato itens={conta.extrato} onRefresh={onRefresh} />
         </>
       )}
     </div>
