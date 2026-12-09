@@ -16,8 +16,8 @@ A seção **Lab03S01** solicita casos de uso, histórias do usuário, classes e 
 | --- | --- |
 | [ClassDojo](https://www.classdojo.com/points/) | Reconhecimento associado a um motivo e registrado no histórico. |
 | [PBIS Rewards](https://www.pbisrewards.com/how-it-works/faqs/) | Organização do fluxo de consulta de saldo, escolha e resgate de recompensa. |
-| [LiveSchool](https://help.whyliveschool.com/en/articles/9376573-purchasing-rewards) | Separação entre compra com pontos e entrega da recompensa. |
-| [Cadastro de recompensas do LiveSchool](https://help.whyliveschool.com/en/articles/11698728-setting-up-your-school-store) | Apresentação da oferta com custo, foto e descrição. |
+| [Entrega posterior no LiveSchool](https://whyliveschool.com/help/how-to/rewards-fulfill-later-or-schedule) | Separação entre compra com pontos e entrega da recompensa. |
+| [Cadastro de recompensas do LiveSchool](https://whyliveschool.com/help/how-to/rewards-add-or-edit-reward) e [inclusão de foto](https://whyliveschool.com/help/how-to/rewards-add-reward-image) | Apresentação da oferta com nome, custo em pontos e foto. |
 
 Essas referências ajudaram a detalhar os fluxos e critérios de aceitação. A base dos comportamentos modelados continua sendo o enunciado.
 
