@@ -1,21 +1,37 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { mensagemErro, request } from './api'
-import type { CategoriaVantagem, Movimentacao, Sessao, Vantagem } from './api'
+import type {
+  CategoriaVantagem,
+  CotacaoResgate,
+  Movimentacao,
+  PoliticaBeneficio,
+  Sessao,
+  Vantagem,
+} from './api'
 import useOperacao from './useOperacao'
 import { ConfirmarCupom, DadosCupom } from './Cupons'
-import { categoriasComprovante } from './catalogo'
+import { categoriasComprovante, politicasBeneficio } from './catalogo'
 
 const numeros = new Intl.NumberFormat('pt-BR')
 const reais = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 
-function resgateValido(valor: unknown): valor is { vantagemId: string } {
+interface PedidoResgate {
+  vantagemId: string
+  custoEsperado?: number
+}
+
+function resgateValido(valor: unknown): valor is PedidoResgate {
   return (
     typeof valor === 'object' &&
     valor !== null &&
     'vantagemId' in valor &&
     typeof valor.vantagemId === 'string' &&
-    valor.vantagemId.length > 0
+    valor.vantagemId.length > 0 &&
+    (!('custoEsperado' in valor) ||
+      (typeof valor.custoEsperado === 'number' &&
+        Number.isSafeInteger(valor.custoEsperado) &&
+        valor.custoEsperado > 0))
   )
 }
 
@@ -25,6 +41,7 @@ function CadastroVantagem({ onSuccess }: { onSuccess: () => void }) {
   const [sucesso, setSucesso] = useState(false)
   const [categoria, setCategoria] = useState<CategoriaVantagem>('GERAL')
   const [unidade, setUnidade] = useState<'percentual' | 'reais'>('percentual')
+  const [politica, setPolitica] = useState<PoliticaBeneficio>('CUSTO_FIXO')
   const enviando = useRef(false)
 
   async function salvar(event: FormEvent<HTMLFormElement>) {
@@ -39,6 +56,10 @@ function CadastroVantagem({ onSuccess }: { onSuccess: () => void }) {
     setSucesso(false)
     if (!descricao || !Number.isSafeInteger(custo) || custo <= 0) {
       setErro('Informe a descrição e um custo inteiro positivo em moedas.')
+      return
+    }
+    if (politica === 'DESCONTO_FIXO' && Number(dados.get('descontoMoedas')) >= custo) {
+      setErro('Informe um desconto em moedas menor que o custo base.')
       return
     }
     if (
@@ -58,6 +79,7 @@ function CadastroVantagem({ onSuccess }: { onSuccess: () => void }) {
       formulario.reset()
       setCategoria('GERAL')
       setUnidade('percentual')
+      setPolitica('CUSTO_FIXO')
       setSucesso(true)
       onSuccess()
     } catch (e) {
@@ -90,7 +112,7 @@ function CadastroVantagem({ onSuccess }: { onSuccess: () => void }) {
               <textarea name="descricao" rows={3} maxLength={2000} required />
             </label>
             <label>
-              Custo em moedas
+              Custo base em moedas
               <input
                 name="custo"
                 type="number"
@@ -185,6 +207,62 @@ function CadastroVantagem({ onSuccess }: { onSuccess: () => void }) {
                 <textarea key={categoria} name="instrucoes" rows={2} maxLength={1000} required />
               </label>
             )}
+            <label>
+              Política de benefício
+              <select
+                name="politica"
+                value={politica}
+                onChange={(event) => setPolitica(event.target.value as PoliticaBeneficio)}
+              >
+                {Object.entries(politicasBeneficio).map(([valor, rotulo]) => (
+                  <option key={valor} value={valor}>
+                    {rotulo}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {politica === 'DESCONTO_FIXO' && (
+              <label>
+                Moedas descontadas do custo base
+                <input
+                  name="descontoMoedas"
+                  type="number"
+                  min="1"
+                  max={Number.MAX_SAFE_INTEGER}
+                  step="1"
+                  required
+                />
+              </label>
+            )}
+            {politica === 'PROGRESSIVO' && (
+              <>
+                <label>
+                  Moedas no saldo por faixa
+                  <input
+                    name="faixaSaldo"
+                    type="number"
+                    min="1"
+                    max={Number.MAX_SAFE_INTEGER}
+                    step="1"
+                    required
+                  />
+                </label>
+                <label>
+                  Desconto por faixa (%)
+                  <input
+                    name="percentualPorFaixa"
+                    type="number"
+                    min="1"
+                    max="100"
+                    step="1"
+                    required
+                  />
+                </label>
+                <p className="hint wide">
+                  O percentual aumenta a cada faixa completa no saldo. O custo mínimo é uma moeda.
+                </p>
+              </>
+            )}
           </div>
           <div className="form-actions">
             <button className="button primary" type="submit">
@@ -210,6 +288,9 @@ export default function VantagensArea({
   const [versaoCarregada, setVersaoCarregada] = useState(-1)
   const carregando = versaoCarregada !== versao
   const [selecionada, setSelecionada] = useState<Vantagem | null>(null)
+  const [cotacao, setCotacao] = useState<CotacaoResgate | null>(null)
+  const [erroCotacao, setErroCotacao] = useState<string | null>(null)
+  const [versaoCotacao, setVersaoCotacao] = useState(0)
   const [cupom, setCupom] = useState<Movimentacao | null>(null)
   const confirmacao = useRef<HTMLHeadingElement>(null)
   const operacao = useOperacao(`resgate:${sessao.id}`, '/moedas/resgates', resgateValido)
@@ -217,6 +298,10 @@ export default function VantagensArea({
   const vantagemPendente = vantagens.find((v) => v.id === operacao.pendente?.dados.vantagemId)
   const escolha = operacao.pendente ? vantagemPendente : selecionada
   const confirmarVisivel = !empresa && (!!operacao.pendente || !!selecionada)
+  const selecionadaId = selecionada?.id
+  const custoConfirmacao = operacao.pendente
+    ? operacao.pendente.dados.custoEsperado
+    : cotacao?.custo
 
   useEffect(() => {
     const abort = new AbortController()
@@ -236,18 +321,44 @@ export default function VantagensArea({
     return () => abort.abort()
   }, [versao])
   useEffect(() => {
+    if (!selecionadaId) return
+    const abort = new AbortController()
+    request<CotacaoResgate>(`/vantagens/${selecionadaId}/cotacao`, { signal: abort.signal })
+      .then((dados) => {
+        if (abort.signal.aborted) return
+        if (Number.isSafeInteger(dados.custo)) setCotacao(dados)
+        else setErroCotacao('O custo ultrapassa o limite que pode ser exibido no navegador.')
+      })
+      .catch((e) => {
+        if (!abort.signal.aborted) setErroCotacao(mensagemErro(e))
+      })
+    return () => abort.abort()
+  }, [selecionadaId, versaoCotacao])
+  useEffect(() => {
     if (confirmarVisivel) confirmacao.current?.focus()
   }, [confirmarVisivel, selecionada?.id])
 
+  function atualizarCotacao() {
+    setCotacao(null)
+    setErroCotacao(null)
+    setVersaoCotacao((versao) => versao + 1)
+  }
+
   async function resgatar() {
-    const id = operacao.pendente?.dados.vantagemId ?? selecionada?.id
-    if (!id) return
+    const pedido =
+      operacao.pendente?.dados ??
+      (selecionada && cotacao?.saldoSuficiente
+        ? { vantagemId: selecionada.id, custoEsperado: cotacao.custo }
+        : null)
+    if (!pedido) return
     setCupom(null)
-    const resultado = await operacao.executar({ vantagemId: id })
+    const resultado = await operacao.executar(pedido)
     if (resultado) {
       setCupom(resultado)
       setSelecionada(null)
       onResgate()
+    } else {
+      atualizarCotacao()
     }
   }
 
@@ -292,7 +403,13 @@ export default function VantagensArea({
             <>
               <p>{escolha.descricao}</p>
               <p>
-                {escolha.empresa} · <strong>{numeros.format(escolha.custo)} moedas</strong>
+                {escolha.empresa}
+                {custoConfirmacao !== undefined && (
+                  <>
+                    {' '}
+                    · <strong>{numeros.format(custoConfirmacao)} moedas</strong>
+                  </>
+                )}
               </p>
             </>
           ) : (
@@ -300,6 +417,34 @@ export default function VantagensArea({
               Vantagem selecionada anteriormente. Confirme novamente para consultar o resultado da
               operação.
             </p>
+          )}
+          {!operacao.pendente && (
+            <>
+              {erroCotacao ? (
+                <p className="notice error" role="alert">
+                  {erroCotacao}
+                </p>
+              ) : !cotacao ? (
+                <p className="hint" role="status">
+                  Calculando custo do resgate…
+                </p>
+              ) : (
+                !cotacao.saldoSuficiente && (
+                  <p className="hint" role="status">
+                    Saldo insuficiente para este custo.
+                  </p>
+                )
+              )}
+              {(erroCotacao || (cotacao && !cotacao.saldoSuficiente)) && (
+                <button
+                  type="button"
+                  className="button secondary small-button"
+                  onClick={atualizarCotacao}
+                >
+                  Atualizar custo
+                </button>
+              )}
+            </>
           )}
           <p className="hint">
             O custo será descontado do seu saldo. Você receberá um código para apresentar na
@@ -311,7 +456,7 @@ export default function VantagensArea({
           <div className="form-actions">
             <button
               className="button primary"
-              disabled={operacao.busy}
+              disabled={operacao.busy || (!operacao.pendente && !cotacao?.saldoSuficiente)}
               onClick={() => void resgatar()}
             >
               {operacao.busy
@@ -359,8 +504,18 @@ export default function VantagensArea({
                 <p>Desconto: {reais.format(vantagem.valorBeneficio)}</p>
               )}
               <strong className="advantage-price">
-                {numeros.format(vantagem.custo)} <span>moedas</span>
+                {numeros.format(vantagem.custo)}{' '}
+                <span>moedas{vantagem.politica !== 'CUSTO_FIXO' ? ' de custo base' : ''}</span>
               </strong>
+              {vantagem.politica === 'DESCONTO_FIXO' && vantagem.descontoMoedas !== null && (
+                <p>Desconto de {numeros.format(vantagem.descontoMoedas)} moedas no resgate.</p>
+              )}
+              {vantagem.politica === 'PROGRESSIVO' && vantagem.faixaSaldo !== null && (
+                <p>
+                  {vantagem.percentualPorFaixa}% de desconto a cada{' '}
+                  {numeros.format(vantagem.faixaSaldo)} moedas no saldo.
+                </p>
+              )}
               {!empresa && (
                 <button
                   className="button secondary"
@@ -368,6 +523,7 @@ export default function VantagensArea({
                   onClick={() => {
                     setSelecionada(vantagem)
                     setCupom(null)
+                    atualizarCotacao()
                   }}
                 >
                   Selecionar vantagem<span className="sr-only">: {vantagem.descricao}</span>

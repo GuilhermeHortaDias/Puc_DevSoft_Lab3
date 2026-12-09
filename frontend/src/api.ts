@@ -45,6 +45,12 @@ export interface AlunoDestinatario {
   curso: string
 }
 export type CategoriaVantagem = 'GERAL' | 'RESTAURANTE' | 'MENSALIDADE' | 'PRODUTO'
+export type PoliticaBeneficio = 'CUSTO_FIXO' | 'DESCONTO_FIXO' | 'PROGRESSIVO'
+
+export interface CotacaoResgate {
+  custo: number
+  saldoSuficiente: boolean
+}
 
 export interface ResgateSituacao {
   estado: 'SOLICITADO' | 'AGUARDANDO_UTILIZACAO' | 'CONFIRMADO' | 'CANCELADO' | 'EXPIRADO'
@@ -78,6 +84,10 @@ export interface Vantagem {
   percentualBeneficio: number | null
   valorBeneficio: number | null
   produto: string | null
+  politica: PoliticaBeneficio
+  descontoMoedas: number | null
+  faixaSaldo: number | null
+  percentualPorFaixa: number | null
 }
 
 export class ApiError extends Error {
