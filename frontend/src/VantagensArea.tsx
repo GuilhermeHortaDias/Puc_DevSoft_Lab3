@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { mensagemErro, request } from './api'
-import type { Movimentacao, Sessao, Vantagem } from './api'
+import type { CategoriaVantagem, Movimentacao, Sessao, Vantagem } from './api'
 import useOperacao from './useOperacao'
 import { ConfirmarCupom, DadosCupom } from './Cupons'
+import { categoriasComprovante } from './catalogo'
 
 const numeros = new Intl.NumberFormat('pt-BR')
+const reais = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 
 function resgateValido(valor: unknown): valor is { vantagemId: string } {
   return (
@@ -21,6 +23,8 @@ function CadastroVantagem({ onSuccess }: { onSuccess: () => void }) {
   const [busy, setBusy] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [sucesso, setSucesso] = useState(false)
+  const [categoria, setCategoria] = useState<CategoriaVantagem>('GERAL')
+  const [unidade, setUnidade] = useState<'percentual' | 'reais'>('percentual')
   const enviando = useRef(false)
 
   async function salvar(event: FormEvent<HTMLFormElement>) {
@@ -52,6 +56,8 @@ function CadastroVantagem({ onSuccess }: { onSuccess: () => void }) {
     try {
       await request<Vantagem>('/vantagens', { method: 'POST', body: dados })
       formulario.reset()
+      setCategoria('GERAL')
+      setUnidade('percentual')
       setSucesso(true)
       onSuccess()
     } catch (e) {
@@ -65,7 +71,6 @@ function CadastroVantagem({ onSuccess }: { onSuccess: () => void }) {
   return (
     <section className="panel" aria-labelledby="cadastro-vantagem-titulo">
       <h2 id="cadastro-vantagem-titulo">Cadastrar vantagem</h2>
-      <p className="hint">Apresente seu benefício aos alunos. Todos os campos são obrigatórios.</p>
       {erro && (
         <p className="notice error" role="alert">
           {erro}
@@ -107,6 +112,79 @@ function CadastroVantagem({ onSuccess }: { onSuccess: () => void }) {
               />
               <small id="foto-hint">PNG ou JPEG, até 2 MB.</small>
             </label>
+            <label>
+              Categoria da vantagem
+              <select
+                name="categoria"
+                value={categoria}
+                onChange={(event) => {
+                  setCategoria(event.target.value as CategoriaVantagem)
+                  setUnidade('percentual')
+                }}
+              >
+                {Object.entries(categoriasComprovante).map(([valor, rotulo]) => (
+                  <option key={valor} value={valor}>
+                    {rotulo}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {categoria === 'RESTAURANTE' && (
+              <>
+                <label>
+                  Tipo de desconto no restaurante
+                  <select
+                    value={unidade}
+                    onChange={(event) =>
+                      setUnidade(event.target.value === 'reais' ? 'reais' : 'percentual')
+                    }
+                  >
+                    <option value="percentual">Percentual</option>
+                    <option value="reais">Valor em reais</option>
+                  </select>
+                </label>
+                {unidade === 'percentual' && (
+                  <label>
+                    Desconto no restaurante (%)
+                    <input
+                      name="percentualBeneficio"
+                      type="number"
+                      min="1"
+                      max="100"
+                      step="1"
+                      required
+                    />
+                  </label>
+                )}
+              </>
+            )}
+            {(categoria === 'MENSALIDADE' ||
+              (categoria === 'RESTAURANTE' && unidade === 'reais')) && (
+              <label>
+                Valor do desconto (R$)
+                <input
+                  key={categoria}
+                  name="valorBeneficio"
+                  type="number"
+                  min="0.01"
+                  max="9999999999.99"
+                  step="0.01"
+                  required
+                />
+              </label>
+            )}
+            {categoria === 'PRODUTO' && (
+              <label>
+                Produto para retirada
+                <input name="produto" maxLength={200} required />
+              </label>
+            )}
+            {(categoria === 'PRODUTO' || categoria === 'RESTAURANTE') && (
+              <label className="wide">
+                {categoria === 'PRODUTO' ? 'Instruções de retirada' : 'Instruções de uso'}
+                <textarea key={categoria} name="instrucoes" rows={2} maxLength={1000} required />
+              </label>
+            )}
           </div>
           <div className="form-actions">
             <button className="button primary" type="submit">
@@ -272,6 +350,14 @@ export default function VantagensArea({
             <div className="advantage-body">
               <p className="advantage-company">{vantagem.empresa}</p>
               <h3>{vantagem.descricao}</h3>
+              {vantagem.categoria !== 'GERAL' && <p>{categoriasComprovante[vantagem.categoria]}</p>}
+              {vantagem.produto && <p>Produto para retirada: {vantagem.produto}</p>}
+              {vantagem.percentualBeneficio !== null && (
+                <p>Desconto: {vantagem.percentualBeneficio}%</p>
+              )}
+              {vantagem.valorBeneficio !== null && (
+                <p>Desconto: {reais.format(vantagem.valorBeneficio)}</p>
+              )}
               <strong className="advantage-price">
                 {numeros.format(vantagem.custo)} <span>moedas</span>
               </strong>

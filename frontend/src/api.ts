@@ -44,9 +44,12 @@ export interface AlunoDestinatario {
   nome: string
   curso: string
 }
+export type CategoriaVantagem = 'GERAL' | 'RESTAURANTE' | 'MENSALIDADE' | 'PRODUTO'
+
 export interface ResgateSituacao {
   estado: 'SOLICITADO' | 'AGUARDANDO_UTILIZACAO' | 'CONFIRMADO' | 'CANCELADO' | 'EXPIRADO'
   expiraEm: string | null
+  categoriaComprovante: CategoriaVantagem
 }
 export interface Movimentacao {
   id: string
@@ -71,6 +74,10 @@ export interface Vantagem {
   descricao: string
   custo: number
   fotoUrl: string
+  categoria: CategoriaVantagem
+  percentualBeneficio: number | null
+  valorBeneficio: number | null
+  produto: string | null
 }
 
 export class ApiError extends Error {

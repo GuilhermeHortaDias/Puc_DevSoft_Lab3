@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { json, mensagemErro, request } from './api'
 import type { ResgateSituacao } from './api'
+import { categoriasComprovante } from './catalogo'
 
 const datas = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
 const estados: Record<ResgateSituacao['estado'], string> = {
@@ -22,7 +23,8 @@ export function DadosCupom({
   return (
     <>
       <p>
-        Cupom <code className="coupon-code">{codigo}</code>
+        {situacao ? categoriasComprovante[situacao.categoriaComprovante] : 'Cupom'}{' '}
+        <code className="coupon-code">{codigo}</code>
       </p>
       {situacao ? (
         <p>
