@@ -6,9 +6,9 @@ A seção 4.5 do [enunciado](../../LABORATORIO_4_LAB_DESENVOLVIMENTO_DE_SOFTWARE
 
 ## DI01 — Diagrama de implantação
 
-[Fonte PlantUML](diagramas/implantacao.puml) · [SVG](diagramas/implantacao.svg) · [PNG](diagramas/implantacao.png)
+[Fonte PlantUML](diagramas/implantacao/implantacao.puml) · [SVG](diagramas/implantacao/implantacao.svg) · [PNG](diagramas/implantacao/implantacao.png)
 
-![Implantação prevista](diagramas/implantacao.svg)
+![Implantação prevista](diagramas/implantacao/implantacao.svg)
 
 O diagrama mostra dispositivos, ambientes de execução, artefatos e canais de comunicação. Distingue a aplicação no navegador, a distribuição do frontend, o processo Java, o banco e o SMTP. Os nós na nuvem representam a implantação prevista.
 

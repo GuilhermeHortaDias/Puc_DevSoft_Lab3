@@ -1,5 +1,7 @@
 param(
-    [string]$PlantUmlJar = ''
+    [string]$PlantUmlJar = '',
+    [string[]]$Diagramas = @(),
+    [switch]$SomenteValidar
 )
 
 $ErrorActionPreference = 'Stop'
@@ -25,7 +27,14 @@ if ($lab3ActualHash -ne $lab3ExpectedHash) {
 
 $lab3Java = (Get-Command java -ErrorAction Stop).Source
 $lab3Dir = Join-Path $lab3Root 'docs/modelagem/diagramas'
-$lab3Sources = @(Get-ChildItem -LiteralPath $lab3Dir -Filter '*.puml' | Sort-Object Name)
+$lab3Sources = @(Get-ChildItem -LiteralPath $lab3Dir -Recurse -File -Filter '*.puml' | Sort-Object FullName)
+if ($Diagramas.Count -gt 0) {
+    $lab3Unknown = @($Diagramas | Where-Object { $_ -notin $lab3Sources.BaseName })
+    if ($lab3Unknown.Count -gt 0) {
+        throw "Diagramas nao encontrados: $($lab3Unknown -join ', ')."
+    }
+    $lab3Sources = @($lab3Sources | Where-Object { $_.BaseName -in $Diagramas })
+}
 if ($lab3Sources.Count -eq 0) {
     throw 'Nenhum diagrama PlantUML encontrado.'
 }
@@ -33,6 +42,10 @@ $lab3SourcePaths = @($lab3Sources | ForEach-Object { $_.FullName })
 
 & $lab3Java '-Djava.awt.headless=true' -jar $PlantUmlJar -charset UTF-8 -checkonly @lab3SourcePaths
 if ($LASTEXITCODE -ne 0) { throw 'Falha na verificacao de sintaxe PlantUML.' }
+if ($SomenteValidar) {
+    Write-Output "$($lab3Sources.Count) fontes PlantUML validadas."
+    return
+}
 
 foreach ($lab3Format in @('-tsvg', '-tpng')) {
     & $lab3Java '-Djava.awt.headless=true' -jar $PlantUmlJar -charset UTF-8 -failfast2 $lab3Format @lab3SourcePaths

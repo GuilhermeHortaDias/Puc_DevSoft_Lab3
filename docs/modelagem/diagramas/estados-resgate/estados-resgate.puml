@@ -1,0 +1,33 @@
+@startuml
+title 2.3 · Estados do resgate
+skinparam shadowing false
+skinparam defaultFontSize 14
+skinparam stateBackgroundColor #EFF6FF
+skinparam stateBorderColor #334155
+skinparam ArrowColor #334155
+skinparam linetype polyline
+
+state "Solicitado" as Solicitado
+state "Aguardando utilização" as Aguardando
+state "Confirmado" as Confirmado
+state "Cancelado" as Cancelado
+state "Expirado" as Expirado
+
+[*] --> Solicitado : pedido aceito / gravar débito, cupom e notificações
+Solicitado --> Solicitado : falha SMTP / reagendar email
+Solicitado --> Aguardando : SMTP aceita o email do aluno\n/ definir validade de sete dias
+Solicitado --> Cancelado : aluno titular cancela / devolver moedas
+Aguardando --> Confirmado : empresa responsável confirma [agora < validade]
+Aguardando --> Cancelado : aluno titular cancela [agora < validade]\n/ devolver moedas
+Aguardando --> Expirado : rotina de expiração [agora >= validade]\n/ devolver moedas
+
+note right of Confirmado
+Uma segunda confirmação é recusada.
+A empresa precisa ser dona da vantagem.
+end note
+
+legend bottom
+  A transição que devolve moedas grava um único crédito vinculado ao débito.
+  Cupons anteriores à Release_03 seguem o fluxo presencial da entrega anterior.
+endlegend
+@enduml

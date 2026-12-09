@@ -1,10 +1,10 @@
 # Diagrama de componentes
 
-[Sumário](../../SUMARIO.md) · [Fonte editável](diagramas/componentes.puml) · [SVG](diagramas/componentes.svg) · [PNG](diagramas/componentes.png)
+[Sumário](../../SUMARIO.md) · [Fonte editável](diagramas/componentes/componentes.puml) · [SVG](diagramas/componentes/componentes.svg) · [PNG](diagramas/componentes/componentes.png)
 
 A arquitetura segue **MVC**, exigida pelo enunciado. O diagrama representa módulos lógicos da mesma aplicação: View em React/TypeScript, controllers e services em Java/Spring Boot, persistência JPA/Hibernate e Spring Data JPA sobre PostgreSQL.
 
-![Diagrama de componentes](diagramas/componentes.svg)
+![Diagrama de componentes](diagramas/componentes/componentes.svg)
 
 ## Responsabilidades
 
@@ -34,3 +34,5 @@ O worker consulta notificações confirmadas e solicita o envio por E01. Mailpit
 T01 chama M03 internamente sob a identidade do processo. O serviço determina o semestre em `America/Sao_Paulo`, soma 1.000 preservando saldo e impede repetição por conta/ano/semestre. Professor que ingressa recebe o crédito do semestre corrente. I01 prepara instituições, departamentos, professores e credenciais a partir de configuração externa.
 
 Detalhes do banco e SMTP permanecem nos adaptadores. As [decisões](requisitos.md) complementam o enunciado; a [persistência](persistencia.md) descreve o esquema e a segurança.
+
+Na [Release 3](interacoes.md#lab05s01--interações-da-release-3), M02 passou a validar categorias e parâmetros de benefício, M03 aplica a política e coordena o ciclo de vida do resgate, e M04 registra os comprovantes por categoria e o envio que habilita a utilização.

@@ -2,7 +2,7 @@
 
 [Sumário](../../SUMARIO.md) · [Casos de uso](casos-de-uso.md) · [Requisitos e decisões](requisitos.md)
 
-As histórias especificam o que o sistema deve oferecer e os critérios para aceitar cada comportamento. Os identificadores RF e D remetem a [requisitos e decisões](requisitos.md); UC remete aos [casos de uso](casos-de-uso.md).
+As histórias especificam os critérios da modelagem de base. Os identificadores RF e D remetem a [requisitos e decisões](requisitos.md) e UC remete aos [casos de uso](casos-de-uso.md). As funcionalidades adicionais estão nos [fluxos da Release 3](interacoes.md#lab05s01--interações-da-release-3).
 
 ## HU01 — Ingressar como aluno
 
@@ -147,7 +147,7 @@ As histórias especificam o que o sistema deve oferecer e os critérios para ace
 - Dado resgate de vantagem da empresa, quando enviar a mensagem, então usar o email dessa empresa e o mesmo código enviado ao aluno.
 - Dado vantagem pertencente a outra empresa, quando notificar, então não encaminhar seu cupom à empresa errada.
 - Dado email do aluno enviado e da empresa com falha, quando reprocessar, então tratar a mensagem pendente da empresa sem debitar aluno novamente.
-- Dado conferência presencial, quando comparar os emails, então código e vantagem correspondem; o modelo não exige confirmação digital de utilização.
+- Dada a conferência presencial, quando comparar os emails, então código e vantagem correspondem. Na Release 3, a empresa responsável confirma no portal a utilização do cupom novo e válido.
 
 ## HU14 — Usar meu cadastro institucional como professor
 

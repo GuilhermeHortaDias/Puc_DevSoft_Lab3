@@ -1,0 +1,75 @@
+@startuml
+title 2.3 · Visão geral do ciclo de vida dos resgates
+skinparam shadowing false
+skinparam defaultFontSize 14
+skinparam conditionStyle InsideDiamond
+skinparam activityBackgroundColor #EFF6FF
+skinparam activityBorderColor #334155
+skinparam activityDiamondBackgroundColor #FFF7ED
+skinparam activityDiamondBorderColor #334155
+skinparam ArrowColor #334155
+!pragma useVerticalIf on
+
+!procedure $ref($name)
+:{{
+hide footbox
+skinparam shadowing false
+skinparam ParticipantBorderColor transparent
+skinparam ParticipantBackgroundColor transparent
+skinparam ParticipantFontColor transparent
+skinparam sequenceLifeLineBorderColor transparent
+participant " " as S
+ref over S : $name
+}};
+!endprocedure
+
+start
+if (Aluno solicitou a troca?) then (sim)
+  $ref("Aluno solicita a troca no catálogo")
+  :MoedasService valida saldo,
+disponibilidade e identificação;
+  if (Novo pedido autorizado?) then (sim)
+    :Aplicação registra débito, cupom,
+resgate solicitado e notificações;
+  else (não)
+    :Aplicação retorna registro anterior
+ou informa por que recusou o pedido;
+  endif
+elseif (Worker de email foi acionado?) then (sim)
+  $ref("Worker de email processa a notificação do aluno")
+  if (Resgate cancelado?) then (sim)
+    :Worker dispensa a notificação;
+  else (não)
+    if (SMTP aceitou o envio?) then (sim)
+      :Aplicação libera o resgate
+e inicia a validade de sete dias;
+    else (erro SMTP)
+      :Aplicação agenda nova tentativa;
+    endif
+  endif
+elseif (Empresa informou o código?) then (sim)
+  :Empresa envia o código pelo portal;
+  if (Empresa responsável e cupom ativo dentro do prazo?) then (sim)
+    :ResgateService confirma a utilização;
+  else (não)
+    :Aplicação recusa o uso e informa o motivo;
+  endif
+else (cancelamento ou vencimento)
+  if (Quem iniciou?) then (aluno)
+    :Aluno titular solicita cancelamento;
+  else (rotina de expiração)
+    :Aplicação seleciona resgates vencidos;
+  endif
+  if (Transição permitida?) then (sim)
+    :ResgateService registra a situação final
+e devolve as moedas na mesma transação;
+  else (não)
+    :Aplicação mantém o estado e o saldo;
+  endif
+endif
+stop
+
+legend bottom
+  Cada percurso mostra um disparo. Confirmação, cancelamento e expiração bloqueiam o resgate.
+endlegend
+@enduml

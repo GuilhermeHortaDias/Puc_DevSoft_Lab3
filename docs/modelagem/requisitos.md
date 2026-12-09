@@ -55,4 +55,14 @@ Estas decisões fazem parte da proposta atual e podem ser revisadas pelo grupo. 
 - A empresa precisa de outros dados além de nome, email e credenciais? A implementação conserva o cadastro mínimo existente.
 - O grupo precisa fornecer o arquivo institucional de operação e confirmar as datas de janeiro/julho adotadas em D04. O mecanismo e o tratamento do ingresso tardio já estão definidos como decisões, sem atribuí-los ao PDF.
 
-A conferência do cupom permanece presencial, por email, conforme o enunciado. A aplicação usa Java 21/Spring Boot, React/TypeScript, PostgreSQL e JPA/Hibernate com Spring Data JPA. As escolhas de esquema, transações e segurança estão na [modelagem ER e estratégia de persistência](persistencia.md). O PDF/HTML da sprint 1 preserva a entrega histórica; estes documentos acompanham a implementação atual.
+## Release 3 — Lab05S01
+
+O enunciado da Release 3 pede três funcionalidades e justificativa dos padrões GoF. A seção Lab05S01 menciona duas funcionalidades e pede GRASP, diagramas de estados e visões gerais. O grupo documentou os padrões e os dois diagramas para cada uma das três opções selecionadas.
+
+| Opção do enunciado | Decisões da implementação | Padrão GoF |
+| --- | --- | --- |
+| **2.3** · Controlar o ciclo de vida dos resgates | Sete dias de validade a partir do aceite SMTP da mensagem ao aluno. A empresa responsável confirma o uso no portal. O titular pode cancelar conforme o estado e o prazo. Cancelamento e expiração devolvem as moedas uma vez. Cupons anteriores seguem a conferência presencial. | State |
+| **2.4** · Emitir documentos conforme a categoria da vantagem | Emitir o comprovante no corpo do email. Restaurante, mensalidade e retirada têm campos próprios. Vantagens da base anterior usam a categoria geral. Aluno e empresa recebem o mesmo código. | Factory Method |
+| **2.2** · Aplicar políticas de benefício distintas | Oferecer custo fixo, desconto fixo em moedas e desconto progressivo por faixa de saldo. Recalcular o custo sob bloqueio da conta e solicitar nova confirmação se a cotação mudou. | Strategy |
+
+Veja a [justificativa GoF e GRASP](interacoes.md#lab05s01--interações-da-release-3), o [índice de diagramas](diagramas/README.md) e a [evolução da persistência](persistencia.md#migrações-da-release-3).

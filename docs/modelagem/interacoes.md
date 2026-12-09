@@ -1,16 +1,46 @@
-# Release 02 — Sprint 1: sequência e visão geral de interação (Lab04S01)
+# Diagramas de interação e estados
 
-[Sumário](../../SUMARIO.md) · [Casos de uso](casos-de-uso.md) · [Requisitos e decisões](requisitos.md)
+[Sumário](../../SUMARIO.md) · [Índice dos diagramas](diagramas/README.md) · [Casos de uso](casos-de-uso.md) · [Requisitos e decisões](requisitos.md)
+
+## Lab05S01 — Interações da Release 3
+
+As três funcionalidades ampliam os fluxos do catálogo, do resgate e dos emails. Os diagramas de estados mostram as transições e seus eventos. As visões gerais identificam os responsáveis, as decisões e os resultados alternativos. Em cada diagrama, o quadro `ref` destaca uma interação do fluxo.
+
+| Funcionalidade | Estados | Visão geral |
+| --- | --- | --- |
+| **2.3** · Ciclo de vida dos resgates | [Resgate](diagramas/estados-resgate/estados-resgate.svg) | [Da solicitação à confirmação, ao cancelamento ou à expiração](diagramas/visao-geral-ciclo-resgate/visao-geral-ciclo-resgate.svg) |
+| **2.4** · Cupons e comprovantes por categoria | [Notificação do comprovante](diagramas/estados-comprovante/estados-comprovante.svg) | [Cadastro, emissão e envio](diagramas/visao-geral-comprovante/visao-geral-comprovante.svg) |
+| **2.2** · Políticas de concessão de benefícios | [Cotação no portal](diagramas/estados-cotacao/estados-cotacao.svg) | [Configuração da política, cotação e confirmação](diagramas/visao-geral-beneficios/visao-geral-beneficios.svg) |
+
+### 2.3 · Ciclo de vida dos resgates
+
+Registrar o débito e o código deixou de ser suficiente para controlar a utilização do cupom. **GoF State** concentra em `EstadoResgate` as transições permitidas em cada estado. Pelo **GRASP Especialista da Informação**, `Resgate` usa o estado e o prazo que possui para determinar o efeito de cada evento. Pelo **GRASP Controlador**, `ResgateService` autoriza a empresa ou o aluno, bloqueia o resgate e coordena a transação com o repositório e a conta.
+
+O pedido aceito compromete débito, código, estado inicial e notificações na mesma transação. O primeiro aceite SMTP da mensagem do aluno habilita a utilização por sete dias. Só a empresa responsável pode confirmar o uso. O aluno titular pode cancelar enquanto o resgate estiver solicitado ou aguardando utilização dentro do prazo. Expiração e cancelamento gravam a transição e um único crédito de devolução, ligado ao débito original.
+
+### 2.4 · Cupons e comprovantes por categoria
+
+O portal precisa emitir documentos com campos próprios sem concentrar a instanciação no serviço de moedas. **GoF Factory Method** define `EmissorComprovante.emitir` para montar o conteúdo comum e delega `criarDocumento` ao emissor da categoria. Pelo **GRASP Criador**, cada emissor constrói seu comprovante a partir dos dados que conhece. Os formatos implementados são cupom geral, cupom de restaurante, comprovante de mensalidade e voucher de produto.
+
+O React apresenta os campos da categoria e o backend valida a combinação. Ao resgatar, o serviço seleciona o emissor, grava a categoria no resgate e persiste duas notificações com o conteúdo emitido e o mesmo código. Cada tentativa de envio tem sua própria transação. Uma falha de SMTP agenda nova tentativa com o conteúdo já gravado. O estado `DISPENSADA` encerra o envio quando o resgate deixou de admitir a notificação.
+
+### 2.2 · Políticas de concessão de benefícios
+
+O custo efetivo varia conforme a oferta e, na política progressiva, conforme o saldo. **GoF Strategy** encapsula as regras de custo fixo, desconto fixo em moedas e desconto progressivo por faixa de saldo. Pelo **GRASP Polimorfismo**, cada opção de `PoliticaBeneficio` implementa o mesmo cálculo e valida seus parâmetros. `Vantagem` delega o cálculo à política cadastrada.
+
+O React pede uma prévia à API. Na confirmação, `MoedasService` calcula novamente com a conta bloqueada. Se o custo mudou, devolve conflito para que o aluno confira a nova cotação. Uma requisição já efetivada devolve o mesmo resgate. A cotação é transitória e o extrato registra o custo debitado.
+
+## Lab04S01 — Interações da Release 02
 
 Este documento reúne a primeira entrega da Release 02, identificada como **Lab04S01** na seção 4.4 do [enunciado do laboratório 4](../../LABORATORIO_4_LAB_DESENVOLVIMENTO_DE_SOFTWARE%20%281%29.pdf). O arquivo mantém o cabeçalho “Laboratório 3”, mas acrescenta as etapas Lab04S01–Lab04S03. A entrega pede diagramas de sequência, diagrama de visão geral de interação em UML e implementação dos casos de uso restantes da release anterior.
 
-O código atual já contém os fluxos restantes: acesso do professor, crédito semestral, reconhecimento, saldo/extrato, vantagens com foto, resgate, código do cupom e notificações por email. Esta entrega modela essas implementações e inclui os cadastros existentes para cobrir UC01–UC12. Não cria novos atores ou operações de negócio. Implantação na nuvem e diagrama de implantação pertencem à **Lab04S02**; análise crítica e refatorações de outro grupo, à **Lab04S03**.
+A Release 02 consolidou o acesso do professor, o crédito semestral, o reconhecimento, o saldo/extrato, as vantagens com foto, o resgate, o cupom e as notificações. Os diagramas a seguir registram esse recorte e incluem os cadastros existentes para cobrir UC01–UC12. A implantação pertence à **Lab04S02** e a análise crítica de outro projeto à **Lab04S03**.
 
 ## Visão geral de interação
 
-[Fonte PlantUML](diagramas/visao-geral-interacao.puml) · [SVG](diagramas/visao-geral-interacao.svg) · [PNG](diagramas/visao-geral-interacao.png)
+[Fonte PlantUML](diagramas/visao-geral-interacao/visao-geral-interacao.puml) · [SVG](diagramas/visao-geral-interacao/visao-geral-interacao.svg) · [PNG](diagramas/visao-geral-interacao/visao-geral-interacao.png)
 
-![Visão geral de interação](diagramas/visao-geral-interacao.svg)
+![Visão geral de interação](diagramas/visao-geral-interacao/visao-geral-interacao.svg)
 
 O diagrama usa fluxo de controle de atividades, nó inicial/final, decisões com guardas e quadros **ref** de uso de interação. Cada quadro referencia um DS da tabela abaixo; não representa uma classe ou componente. A escolha de origem representa disparos independentes: ação humana, processamento de crédito ou worker de email. Assim, o processamento interno não exige login nem fica subordinado ao percurso de uma tela.
 
@@ -44,33 +74,33 @@ Os fontes Java estão nos pacotes [cadastro](../../backend/src/main/java/br/pucm
 
 ### DS01 — Cadastros
 
-[Fonte](diagramas/sequencia-cadastros.puml) · [SVG](diagramas/sequencia-cadastros.svg) · [PNG](diagramas/sequencia-cadastros.png)
+[Fonte](diagramas/sequencia-cadastros/sequencia-cadastros.puml) · [SVG](diagramas/sequencia-cadastros/sequencia-cadastros.svg) · [PNG](diagramas/sequencia-cadastros/sequencia-cadastros.png)
 
-![Sequência de cadastros](diagramas/sequencia-cadastros.svg)
+![Sequência de cadastros](diagramas/sequencia-cadastros/sequencia-cadastros.svg)
 
 Preserva os cadastros da Release 01: aluno seleciona instituição existente e recebe conta zerada; empresa não recebe carteira. A senha é transformada em hash BCrypt e não aparece no DTO de saída. Consulta, alteração e inativação do titular estão detalhadas em DS09; exclusão conserva o histórico. Professores são pré-cadastrados por importação institucional, fora do cadastro público.
 
 ### DS02 — Autenticação
 
-[Fonte](diagramas/sequencia-autenticacao.puml) · [SVG](diagramas/sequencia-autenticacao.svg) · [PNG](diagramas/sequencia-autenticacao.png)
+[Fonte](diagramas/sequencia-autenticacao/sequencia-autenticacao.puml) · [SVG](diagramas/sequencia-autenticacao/sequencia-autenticacao.svg) · [PNG](diagramas/sequencia-autenticacao/sequencia-autenticacao.png)
 
-![Sequência de autenticação](diagramas/sequencia-autenticacao.svg)
+![Sequência de autenticação](diagramas/sequencia-autenticacao/sequencia-autenticacao.svg)
 
 O processamento do login é do Spring Security. A interface obtém CSRF, envia formulário de credenciais e consulta o perfil da sessão. Antes de cada operação de escrita, busca o token novamente, inclusive após autenticação. Credenciais inválidas e cadastro inativo recebem resposta genérica. Não há controller fictício de autenticação de senha.
 
 ### DS03 — Vantagens
 
-[Fonte](diagramas/sequencia-catalogo.puml) · [SVG](diagramas/sequencia-catalogo.svg) · [PNG](diagramas/sequencia-catalogo.png)
+[Fonte](diagramas/sequencia-catalogo/sequencia-catalogo.puml) · [SVG](diagramas/sequencia-catalogo/sequencia-catalogo.svg) · [PNG](diagramas/sequencia-catalogo/sequencia-catalogo.png)
 
-![Sequência de vantagens](diagramas/sequencia-catalogo.svg)
+![Sequência de vantagens](diagramas/sequencia-catalogo/sequencia-catalogo.svg)
 
 A empresa autenticada publica vantagem em seu próprio nome. O multipart é vinculado ao `VantagemEntrada`, com Bean Validation na API e no service para descrição, custo positivo e presença da foto. O service verifica o conteúdo PNG/JPEG de até 2 MiB e 8 megapixels. O aluno vê ofertas de empresas ativas; a empresa lista somente suas ofertas. Consulta e seleção não debitam saldo.
 
 ### DS04 — Reconhecimento
 
-[Fonte](diagramas/sequencia-envio-moedas.puml) · [SVG](diagramas/sequencia-envio-moedas.svg) · [PNG](diagramas/sequencia-envio-moedas.png)
+[Fonte](diagramas/sequencia-envio-moedas/sequencia-envio-moedas.puml) · [SVG](diagramas/sequencia-envio-moedas/sequencia-envio-moedas.svg) · [PNG](diagramas/sequencia-envio-moedas/sequencia-envio-moedas.png)
 
-![Sequência de envio de moedas](diagramas/sequencia-envio-moedas.svg)
+![Sequência de envio de moedas](diagramas/sequencia-envio-moedas/sequencia-envio-moedas.svg)
 
 O professor escolhe aluno ativo da mesma instituição (D09) e informa quantidade e motivo obrigatório. A transação bloqueia contas em ordem do UUID da conta, verifica novamente a identificação do comando e confirma débito, crédito, movimento e notificação juntos. Repetir um comando com o mesmo conteúdo retorna o registro original; reutilizar o UUID com conteúdo diferente gera conflito. O envio SMTP fica em DS08.
 
@@ -78,17 +108,17 @@ React guarda os dados e a identificação antes de enviar. Falha de rede, timeou
 
 ### DS05 — Saldo e extrato
 
-[Fonte](diagramas/sequencia-extrato.puml) · [SVG](diagramas/sequencia-extrato.svg) · [PNG](diagramas/sequencia-extrato.png)
+[Fonte](diagramas/sequencia-extrato/sequencia-extrato.puml) · [SVG](diagramas/sequencia-extrato/sequencia-extrato.svg) · [PNG](diagramas/sequencia-extrato/sequencia-extrato.png)
 
-![Sequência de saldo e extrato](diagramas/sequencia-extrato.svg)
+![Sequência de saldo e extrato](diagramas/sequencia-extrato/sequencia-extrato.svg)
 
 O usuário consulta somente a própria conta. A transação de leitura usa `REPEATABLE_READ`: saldo e extrato representam o mesmo snapshot do PostgreSQL, mesmo com movimentações simultâneas. O extrato distingue crédito semestral, reconhecimento enviado/recebido e resgate, incluindo motivo e código do cupom quando cabíveis. Empresa não tem conta; a API não permite escolher o id de outra pessoa.
 
 ### DS06 — Resgate e cupom
 
-[Fonte](diagramas/sequencia-resgate.puml) · [SVG](diagramas/sequencia-resgate.svg) · [PNG](diagramas/sequencia-resgate.png)
+[Fonte](diagramas/sequencia-resgate/sequencia-resgate.puml) · [SVG](diagramas/sequencia-resgate/sequencia-resgate.svg) · [PNG](diagramas/sequencia-resgate/sequencia-resgate.png)
 
-![Sequência de resgate](diagramas/sequencia-resgate.svg)
+![Sequência de resgate](diagramas/sequencia-resgate/sequencia-resgate.svg)
 
 O service bloqueia a conta do aluno, revalida idempotência, disponibilidade e saldo, debita o custo e cria uma movimentação com código UUID, custo e descrição históricos. O cupom é um campo dessa movimentação; não há entidade separada nem crédito para a empresa. As duas intenções de email contêm o mesmo código e integram a transação do resgate. Falha de persistência desfaz toda a operação. Uma colisão do código é recusada pela restrição única do banco; a implementação atual não faz nova geração automática dentro da mesma tentativa.
 
@@ -96,25 +126,25 @@ A recuperação no React segue a mesma identificação persistida de DS04. Uma f
 
 ### DS07 — Crédito semestral
 
-[Fonte](diagramas/sequencia-credito-semestral.puml) · [SVG](diagramas/sequencia-credito-semestral.svg) · [PNG](diagramas/sequencia-credito-semestral.png)
+[Fonte](diagramas/sequencia-credito-semestral/sequencia-credito-semestral.puml) · [SVG](diagramas/sequencia-credito-semestral/sequencia-credito-semestral.svg) · [PNG](diagramas/sequencia-credito-semestral/sequencia-credito-semestral.png)
 
-![Sequência de crédito semestral](diagramas/sequencia-credito-semestral.svg)
+![Sequência de crédito semestral](diagramas/sequencia-credito-semestral/sequencia-credito-semestral.svg)
 
 Processamento interno na inicialização e em janeiro/julho, em `America/Sao_Paulo` (D04). Cada professor ativo é tratado em transação própria: bloqueio da conta, verificação do crédito do período e soma de 1.000 ao saldo restante. Não existe endpoint administrativo de crédito. Reexecução ignora créditos já confirmados.
 
 ### DS08 — Emails
 
-[Fonte](diagramas/sequencia-emails.puml) · [SVG](diagramas/sequencia-emails.svg) · [PNG](diagramas/sequencia-emails.png)
+[Fonte](diagramas/sequencia-emails/sequencia-emails.puml) · [SVG](diagramas/sequencia-emails/sequencia-emails.svg) · [PNG](diagramas/sequencia-emails/sequencia-emails.png)
 
-![Sequência de emails](diagramas/sequencia-emails.svg)
+![Sequência de emails](diagramas/sequencia-emails/sequencia-emails.svg)
 
 O worker consulta até dez notificações elegíveis por lote, bloqueadas com `SKIP LOCKED`. Cada mensagem tem resultado individual; falha de SMTP agenda nova tentativa sem novo débito ou cupom. O reconhecimento produz um email para o aluno; o resgate produz dois, para aluno e empresa. O envio oferece repetição de tentativas, não garantia de email exatamente uma vez: queda após aceite SMTP e antes do commit pode repetir a mensagem. Mailpit captura mensagens locais; entrega externa depende da configuração SMTP.
 
 ### DS09 — Manutenção do cadastro
 
-[Fonte](diagramas/sequencia-manutencao-cadastro.puml) · [SVG](diagramas/sequencia-manutencao-cadastro.svg) · [PNG](diagramas/sequencia-manutencao-cadastro.png)
+[Fonte](diagramas/sequencia-manutencao-cadastro/sequencia-manutencao-cadastro.puml) · [SVG](diagramas/sequencia-manutencao-cadastro/sequencia-manutencao-cadastro.svg) · [PNG](diagramas/sequencia-manutencao-cadastro/sequencia-manutencao-cadastro.png)
 
-![Sequência de manutenção do cadastro](diagramas/sequencia-manutencao-cadastro.svg)
+![Sequência de manutenção do cadastro](diagramas/sequencia-manutencao-cadastro/sequencia-manutencao-cadastro.svg)
 
 Detalha os CRUDs preservados da Release 01. Aluno e empresa consultam, editam e inativam somente o próprio cadastro; usuário ativo e titularidade são revalidados pelo service. A inativação confirma `ativo=false` antes de encerrar a sessão e conserva o histórico financeiro. Não acrescenta ator administrativo, exclusão física, edição de credenciais ou CRUD público de professor. A manutenção é uma decisão D15 e uma entrega anterior do laboratório, sem criar um novo requisito RF.
 

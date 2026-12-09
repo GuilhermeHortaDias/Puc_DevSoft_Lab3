@@ -1,6 +1,6 @@
 # Sistema de Moeda Estudantil
 
-Projeto acadêmico da **PUC Minas**, curso de Engenharia de Software, disciplina **Projeto de Software**, professora **Milena Menezes Adão**. Laboratórios 3 e 4 — segundo semestre de 2026.
+Projeto acadêmico da **PUC Minas**, curso de Engenharia de Software, disciplina **Projeto de Software**, professora **Milena Menezes Adão**. Laboratórios 3 a 5 — segundo semestre de 2026.
 
 O sistema reconhece o mérito estudantil com moedas virtuais. Professores distribuem moedas aos alunos, que podem trocá-las por produtos ou descontos de empresas parceiras. Cada professor recebe **1.000 moedas por semestre**, acumuladas com seu saldo restante. As trocas geram cupons enviados por email ao aluno e à empresa.
 
@@ -16,9 +16,9 @@ A aplicação implementa os cadastros de aluno/empresa, o acesso dos três perfi
 
 **[Abrir os entregáveis e a aplicação no SUMÁRIO](SUMARIO.md).**
 
-**Entrega atual — Release 02, Sprint 2 (Lab04S02), na branch `Release_02`.** O repositório inclui o diagrama UML e as configurações para implantação manual. A publicação na nuvem ficou pendente por decisão do grupo. [Diagrama de implantação](docs/modelagem/implantacao.md)
+**Entrega atual — Release 3 (Lab05S01), na branch `Release_03`.** Inclui ciclo de vida dos resgates, comprovantes por categoria e políticas de benefício. [Interações e padrões](docs/modelagem/interacoes.md#lab05s01--interações-da-release-3) · [Índice dos diagramas](docs/modelagem/diagramas/README.md)
 
-| Entrega da Release 02 | Onde conferir |
+| Material | Onde conferir |
 | --- | --- |
 | Diagrama de implantação e configuração da Sprint 2 | [Implantação](docs/modelagem/implantacao.md) e [configuração Render](render.yaml) |
 | Sequências e visão geral UML, com fontes editáveis e imagens | [Interações e rastreabilidade](docs/modelagem/interacoes.md) |
@@ -34,9 +34,9 @@ Java 21 · Spring Boot 4.1.1 · Maven Wrapper · React 19/TypeScript · Vite 8 �
 
 | Perfil | Funções |
 | --- | --- |
-| Aluno | Cadastro próprio, edição/inativação, saldo, extrato, catálogo e resgate com cupom |
+| Aluno | Cadastro próprio, edição/inativação, saldo, extrato, catálogo, cotação, resgate com cupom e cancelamento conforme a situação |
 | Professor | Dados institucionais, saldo/extrato, seleção de aluno e envio com motivo obrigatório |
-| Empresa | Cadastro próprio, edição/inativação, publicação de vantagem com foto e lista das próprias ofertas |
+| Empresa | Cadastro próprio, edição/inativação, publicação de vantagem com foto, categoria e política de benefício, lista das próprias ofertas e confirmação de uso do cupom |
 
 Cadastro inicial e login são públicos; demais operações exigem sessão e perfil autorizado. Exclusão significa inativação, conservando o histórico. Professores são preparados pela instituição, sem cadastro público. O vínculo professor–aluno é aproximado pela mesma instituição, conforme [decisão D09](docs/modelagem/requisitos.md).
 
@@ -145,27 +145,37 @@ Quando a equipe decidir publicar, use estas configurações:
 
 ## Atualizar os diagramas UML
 
-As fontes e imagens ficam em `docs/modelagem/diagramas/`. O diretório inclui as sequências, a visão geral de interação e o diagrama de implantação. Na raiz, com PowerShell e Java disponíveis:
+O [índice dos diagramas](docs/modelagem/diagramas/README.md) organiza as fontes PlantUML e as exportações SVG/PNG por contexto. Execute o script na raiz do repositório com PowerShell e Java disponíveis.
 
 ```powershell
 ./scripts/renderizar-diagramas.ps1
 ```
 
-O script verifica o SHA-256 do PlantUML 1.2026.8, confere a sintaxe e exporta SVG/PNG. Em macOS/Linux, com o mesmo JAR validado em `.tools/plantuml-java8-1.2026.8.jar`, para atualizar somente os diagramas da Lab04S01:
+O script verifica o SHA-256 do PlantUML 1.2026.8 e grava as exportações na pasta da fonte. Para limitar a geração, informe os nomes sem extensão. A opção `-SomenteValidar` confere a sintaxe sem reexportar as imagens.
 
-```sh
-java -Djava.awt.headless=true -jar .tools/plantuml-java8-1.2026.8.jar -charset UTF-8 -checkonly docs/modelagem/diagramas/sequencia-*.puml docs/modelagem/diagramas/visao-geral-interacao.puml
-java -Djava.awt.headless=true -jar .tools/plantuml-java8-1.2026.8.jar -charset UTF-8 -failfast2 -tsvg docs/modelagem/diagramas/sequencia-*.puml docs/modelagem/diagramas/visao-geral-interacao.puml
-java -Djava.awt.headless=true -jar .tools/plantuml-java8-1.2026.8.jar -charset UTF-8 -failfast2 -tpng docs/modelagem/diagramas/sequencia-*.puml docs/modelagem/diagramas/visao-geral-interacao.puml
+```powershell
+./scripts/renderizar-diagramas.ps1 -Diagramas estados-resgate,visao-geral-ciclo-resgate
+./scripts/renderizar-diagramas.ps1 -SomenteValidar
 ```
 
-Esses dez diagramas (nove sequências e uma visão geral) dispensam Graphviz. A renderização dos demais modelos existentes pode exigir Graphviz instalado.
+No macOS e Linux, os mesmos comandos funcionam em uma sessão do PowerShell (`pwsh`). Também é possível validar e renderizar com Java e o JAR verificado pelo script.
+
+```sh
+find docs/modelagem/diagramas -name '*.puml' -type f \
+  -exec java -Djava.awt.headless=true -jar .tools/plantuml-java8-1.2026.8.jar -charset UTF-8 -checkonly {} +
+for formato in svg png; do
+  find docs/modelagem/diagramas -name '*.puml' -type f \
+    -exec java -Djava.awt.headless=true -jar .tools/plantuml-java8-1.2026.8.jar -charset UTF-8 -failfast2 "-t$formato" {} +
+done
+```
+
+A renderização de alguns modelos pode exigir Graphviz instalado.
 
 ## Emails
 
 Spring Mail envia as notificações registradas após a confirmação da operação. O worker tenta o envio periodicamente e conserva falhas para repetição, sem movimentar moedas de novo. No desenvolvimento, Mailpit captura os emails; não os entrega a caixas externas.
 
-Para entrega externa, configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_AUTH` e `SMTP_STARTTLS` conforme o provedor. Os dois emails de resgate usam o mesmo código, disponível também no extrato. A conferência permanece presencial, sem baixa digital de cupom.
+Para entrega externa, configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_AUTH` e `SMTP_STARTTLS` conforme o provedor. Os dois emails de resgate usam o mesmo código, disponível no extrato. Na Release 3, o aceite SMTP da mensagem ao aluno libera o uso por sete dias. Na troca presencial, a empresa responsável confirma o código no portal. Cupons da base anterior mantêm a conferência presencial pelo email.
 
 ## API
 
@@ -182,8 +192,11 @@ Para entrega externa, configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PAS
 | `/api/professores/alunos` | `GET` alunos ativos da instituição do professor |
 | `/api/conta` | `GET` saldo e extrato do aluno/professor |
 | `/api/moedas/envios` | `POST` `{ alunoId, quantidade, motivo, requisicaoId }`, somente professor |
-| `/api/moedas/resgates` | `POST` `{ vantagemId, requisicaoId }`, somente aluno; retorna o código do cupom |
-| `/api/vantagens` | `GET` catálogo do aluno ou ofertas próprias da empresa; `POST` multipart com descrição, custo e foto, somente empresa |
+| `/api/moedas/resgates` | `POST` `{ vantagemId, requisicaoId, custoEsperado }`, somente aluno. Retorna o código e a situação. `custoEsperado` é obrigatório para políticas com desconto. |
+| `/api/moedas/resgates/{id}/cancelamento` | `POST` cancela um resgate elegível do aluno titular e devolve as moedas. |
+| `/api/moedas/resgates/confirmacoes` | `POST` `{ codigo }`, somente a empresa responsável. Confirma a utilização de cupom ativo. |
+| `/api/vantagens` | `GET` catálogo do aluno ou ofertas próprias da empresa. `POST` multipart com descrição, custo, foto e campos da categoria e da política, somente empresa. |
+| `/api/vantagens/{id}/cotacao` | `GET` retorna o custo efetivo e informa se o saldo é suficiente, somente aluno. |
 | `/api/vantagens/{id}/foto` | `GET` foto da vantagem, com sessão autorizada |
 
 Cadastro recebe `{ login, senha, dados }`; atualização recebe apenas `dados`. Campos e restrições estão em `CadastrosDtos.java`. Sucesso no cadastro retorna `201` e `Location`; inativação retorna `204`; validação `400`; ausência de sessão `401`; acesso indevido/CSRF `403`; duplicidade `409`. A [documentação de persistência](docs/modelagem/persistencia.md) registra as decisões e limitações.
@@ -199,7 +212,7 @@ A implementação inicial em SQLite/SQLAlchemy está preservada em [sprint2/](sp
 | Local | Conteúdo | Uso |
 | --- | --- | --- |
 | [docs/modelagem/](docs/modelagem/) | Modelos atuais, requisitos e decisões | Material alinhado à implementação |
-| [docs/modelagem/diagramas/](docs/modelagem/diagramas/) | Fontes PlantUML e imagens dos modelos UML e ER | Editar ou visualizar os modelos |
+| [Índice dos diagramas](docs/modelagem/diagramas/README.md) | Fontes PlantUML e imagens dos modelos UML e ER | Editar ou visualizar os modelos |
 | [docs/insumos/](docs/insumos/README.md) | Resumo das referências usadas na elaboração | Consulta opcional sobre a origem das escolhas |
 | `backend/` e `frontend/` | Código executável e testes existentes | Aplicação |
 | `compose.yaml` e `scripts/dev.ps1` | Banco local e comandos de ambiente | Executar e verificar o projeto |

@@ -1,0 +1,74 @@
+@startuml
+title 2.2 · Visão geral do cálculo de benefícios
+skinparam shadowing false
+skinparam defaultFontSize 14
+skinparam conditionStyle InsideDiamond
+skinparam activityBackgroundColor #EFF6FF
+skinparam activityBorderColor #334155
+skinparam activityDiamondBackgroundColor #FFF7ED
+skinparam activityDiamondBorderColor #334155
+skinparam ArrowColor #334155
+
+!procedure $ref($name)
+:{{
+hide footbox
+skinparam shadowing false
+skinparam ParticipantBorderColor transparent
+skinparam ParticipantBackgroundColor transparent
+skinparam ParticipantFontColor transparent
+skinparam sequenceLifeLineBorderColor transparent
+participant " " as S
+ref over S : $name
+}};
+!endprocedure
+
+start
+partition "Cadastro da oferta" {
+  :Empresa escolhe política e parâmetros;
+  :CatalogoService valida o custo base e as regras;
+  if (Parâmetros válidos?) then (sim)
+    :Aplicação grava a oferta e a política;
+  else (não)
+    :Empresa recebe a mensagem de validação;
+    stop
+  endif
+}
+partition "Cotação para o aluno" {
+  :Aluno seleciona a oferta;
+  :Portal consulta a cotação na API;
+  :MoedasService aplica a estratégia cadastrada
+com o saldo atual;
+  note right
+    Custo fixo, redução em moedas ou
+    desconto por faixa de saldo.
+  end note
+  if (Saldo suficiente?) then (sim)
+    :Portal apresenta o custo efetivo;
+  else (não)
+    :Portal informa saldo insuficiente;
+    stop
+  endif
+}
+partition "Confirmação do resgate" {
+  :Aluno confirma o custo apresentado;
+  :Portal envia custo esperado e UUID da requisição;
+  note right
+    Se a resposta for incerta, o portal
+    conserva o UUID e repete o pedido.
+  end note
+  if (O mesmo pedido já foi efetivado?) then (sim)
+    :Aplicação retorna o resgate registrado;
+  else (não)
+    :MoedasService recalcula com a conta bloqueada;
+    if (Custo mudou?) then (sim)
+      :Aplicação recusa o débito e o portal
+consulta uma nova cotação;
+    elseif (Saldo ainda suficiente?) then (sim)
+      $ref("Debitar o custo calculado e emitir o comprovante")
+    else (não)
+      :Aplicação recusa o débito por saldo insuficiente;
+    endif
+  endif
+}
+stop
+@enduml

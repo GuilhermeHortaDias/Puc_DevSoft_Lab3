@@ -22,7 +22,7 @@ Esses arquivos são um registro da modelagem da sprint 1: incluem herança de cl
 | Esquema e transações | [Modelo ER e persistência](../modelagem/persistencia.md) |
 | Exigências e escolhas do grupo | [Requisitos e decisões](../modelagem/requisitos.md) |
 
-Os `.puml`, SVG e PNG de `docs/modelagem/diagramas/` acompanham a implementação atual. O [renderizador PlantUML](../../scripts/renderizar-diagramas.ps1) atualiza esses diagramas; os comandos operacionais da aplicação estão no [README principal](../../README.md). A antiga instrução de geração por `scripts/gerar-entrega-sprint1.py` foi removida porque esse arquivo não existe no projeto.
+Os modelos de base e os diagramas da Release 3 estão no [índice dos diagramas](../modelagem/diagramas/README.md). O [renderizador PlantUML](../../scripts/renderizar-diagramas.ps1) atualiza esses diagramas. Os comandos operacionais ficam no [README principal](../../README.md).
 
 ## Apresentação e envio
 

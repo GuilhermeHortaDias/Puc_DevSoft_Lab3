@@ -1,0 +1,32 @@
+@startuml
+title 2.4 · Estados da notificação de comprovante
+skinparam shadowing false
+skinparam defaultFontSize 14
+skinparam stateBackgroundColor #EFF6FF
+skinparam stateBorderColor #334155
+skinparam ArrowColor #334155
+skinparam linetype polyline
+
+state "Pendente" as Pendente
+state "Falha" as Falha
+state "Enviada" as Enviada
+state "Dispensada" as Dispensada
+
+[*] --> Pendente : resgate gravado / registrar conteúdo do comprovante
+Pendente --> Enviada : SMTP aceita a mensagem
+Pendente --> Falha : erro SMTP / agendar nova tentativa
+Falha --> Enviada : SMTP aceita a nova tentativa
+Falha --> Falha : novo erro SMTP / reagendar
+Pendente --> Dispensada : cupom cancelado ou vencido ao processar
+Falha --> Dispensada : cupom cancelado ou vencido ao processar
+
+note right of Enviada
+Quando a mensagem é a do aluno,
+o aceite do SMTP pode liberar o cupom.
+end note
+
+legend bottom
+  Cada resgate agenda uma notificação para o aluno e outra para a empresa.
+  As duas levam o mesmo código e o texto persistido para a categoria.
+endlegend
+@enduml

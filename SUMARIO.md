@@ -1,8 +1,12 @@
 # Sumário
 
-[Contexto e integrantes](README.md)
+[Contexto e integrantes](README.md) · [Índice dos diagramas](docs/modelagem/diagramas/README.md)
 
-## Entrega atual — Release 02 / Sprint 2 / Lab04S02
+## Entrega atual — Release 3 / Lab05S01
+
+A branch `Release_03` inclui o ciclo de vida dos resgates (2.3), os comprovantes por categoria (2.4) e as políticas de benefícios (2.2). Cada funcionalidade tem um diagrama de estados e uma visão geral, com justificativa GoF e GRASP. [Interações da Release 3](docs/modelagem/interacoes.md#lab05s01--interações-da-release-3) · [Diagramas da Lab05S01](docs/modelagem/diagramas/README.md#release-3--lab05s01)
+
+## Release 02 / Sprint 2 / Lab04S02
 
 **[Diagrama UML e preparação da implantação](docs/modelagem/implantacao.md)** · [Comandos e configuração](README.md#preparação-da-release-02--sprint-2-lab04s02)
 
@@ -10,7 +14,7 @@ A Sprint 2 entrega o diagrama DI01 e prepara o backend Docker, o PostgreSQL no R
 
 ## Release 02 / Sprint 1 / Lab04S01
 
-**[Diagramas de sequência, visão geral de interação e correspondência com o código](docs/modelagem/interacoes.md)**
+**[Diagramas de sequência, visão geral de interação e correspondência com o código](docs/modelagem/interacoes.md#lab04s01--interações-da-release-02)**
 
 A seção 4.4 do [enunciado do laboratório 4](LABORATORIO_4_LAB_DESENVOLVIMENTO_DE_SOFTWARE%20%281%29.pdf) exige os diagramas UML e os casos de uso restantes. A entrega, consolidada na branch **`Release_02`**, contém nove diagramas de sequência (UC01–UC12 e manutenção dos cadastros), um diagrama de visão geral de interação e a rastreabilidade para os fluxos implementados no backend/React. Fontes PlantUML e exportações SVG/PNG estão em `docs/modelagem/diagramas/`. A [conferência básica e o roteiro de demonstração](README.md#conferência-básica-da-release-02--sprint-1) registram os limites desta etapa; a campanha completa de testes fica para depois.
 
@@ -45,7 +49,7 @@ Cada documento de diagrama contém sua imagem e os links para a fonte `.puml` e 
 | Backend | Cadastros, acesso dos três perfis, moedas, vantagens, cupons, SMTP e JPA | [Código Java](backend/src/) |
 | Frontend | Cadastros, professor, saldo/extrato, reconhecimento, catálogo e resgate | [Código React](frontend/src/) |
 
-O ER e os diagramas atuais acompanham as migrações e o código. A entrega consolidada da sprint 1 é preservada como registro histórico. Comandos de execução e compilação sem suítes de testes estão no [README](README.md). A apresentação está disponível em [PowerPoint editável](docs/apresentacao/Sistema-de-Moeda-Estudantil.pptx), com notas de fala, e em [PDF](docs/apresentacao/Sistema-de-Moeda-Estudantil.pdf). São 16 slides para uma apresentação de aproximadamente 20 minutos, com tutorial das tecnologias, correspondência entre modelos e código e demonstração dos CRUDs e do fluxo de moedas. Para gerar novamente, instale `python-pptx` e `reportlab<5` e execute `python scripts/gerar-apresentacao.py`.
+O ER de base retrata a Release 02. A [persistência](docs/modelagem/persistencia.md#migrações-da-release-3) documenta as migrações seguintes. Comandos de execução e compilação ficam no [README](README.md). A apresentação de base está disponível em [PowerPoint editável](docs/apresentacao/Sistema-de-Moeda-Estudantil.pptx), com notas de fala, e em [PDF](docs/apresentacao/Sistema-de-Moeda-Estudantil.pdf). São 16 slides sobre tecnologias, modelos, código e demonstração do fluxo de moedas. O [índice dos diagramas](docs/modelagem/diagramas/README.md) reúne os caminhos atuais das fontes e imagens citadas na apresentação. Para gerar novamente, instale `python-pptx` e `reportlab<5` e execute `python scripts/gerar-apresentacao.py`.
 
 ## Insumos de elaboração — consulta opcional
 

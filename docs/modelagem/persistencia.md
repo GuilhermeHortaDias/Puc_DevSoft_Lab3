@@ -1,10 +1,10 @@
 # Modelo ER e persistência
 
-[Sumário](../../SUMARIO.md) · [Código do diagrama](diagramas/modelo-er.puml) · [SVG](diagramas/modelo-er.svg) · [PNG](diagramas/modelo-er.png)
+[Sumário](../../SUMARIO.md) · [Código do diagrama](diagramas/modelo-er/modelo-er.puml) · [SVG](diagramas/modelo-er/modelo-er.svg) · [PNG](diagramas/modelo-er/modelo-er.png)
 
-![Modelo ER](diagramas/modelo-er.svg)
+![Modelo ER](diagramas/modelo-er/modelo-er.svg)
 
-O diagrama acompanha o esquema de implementação do sistema. As [migrações Flyway](../../backend/src/main/resources/db/migration/) são a fonte do esquema executável; alterações acrescentam versões, sem reescrever migrações aplicadas. O PDF da sprint 1 permanece como registro histórico.
+O diagrama retrata a base da Release 02 até a V3 do Flyway. As [migrações Flyway](../../backend/src/main/resources/db/migration/) são a fonte do esquema executável. As [mudanças da Release 3](#migrações-da-release-3) estão detalhadas abaixo.
 
 ## Estratégia de persistência e MVC
 
@@ -18,7 +18,7 @@ O cadastro do aluno confirma usuário, aluno e conta com saldo zero; o da empres
 
 ## Transações de moedas
 
-Há uma tabela `movimentacao`, discriminada por `tipo`; não há tabelas separadas de crédito, reconhecimento, resgate, semestre ou cupom. A [tabela de campos condicionais](classes.md) detalha cada tipo. O código único do cupom é armazenado no próprio resgate, junto à quantidade debitada e à descrição histórica da vantagem. Foto da vantagem é `bytea`, com tipo PNG/JPEG.
+O livro de movimentações usa a tabela `movimentacao`, discriminada por `tipo`. A [tabela de campos condicionais](classes.md#registro-único-de-movimentação) detalha cada tipo. A movimentação de resgate contém o código único do cupom, a quantidade debitada e a descrição histórica da vantagem. A foto da vantagem é `bytea`, com tipo PNG/JPEG.
 
 Services usam bloqueio pessimista nas contas, em ordem de UUID quando envolvem duas contas, revalidam saldo e confirmam **conta(s), movimentação e notificações na mesma transação**. Saldo não pode ficar negativo. A coluna de versão permanece como controle adicional de alteração da conta.
 
@@ -32,7 +32,17 @@ A unicidade `(solicitante_id, requisicao_id)` protege contra repetição de coma
 
 O reconhecimento grava uma notificação ao aluno; o resgate grava duas, para aluno e empresa, com o mesmo cupom. `notificacao` persiste destinatário, assunto, conteúdo, estado, tentativas, próxima tentativa e último erro. O worker lê somente registros confirmados e usa `JavaMailSender`. Falha/repetição de envio não refaz débito, crédito ou cupom. O envio externo não integra a transação do banco; sua intenção persistida integra.
 
-Mailpit atende o ambiente local; SMTP externo é configurado por variáveis de ambiente. Não há email de boas-vindas nem confirmação digital de utilização do cupom.
+Mailpit atende o ambiente local e o SMTP externo é configurado por variáveis de ambiente.
+
+## Migrações da Release 3
+
+| Migração | Alteração |
+| --- | --- |
+| [V4 · Ciclo de vida](../../backend/src/main/resources/db/migration/V4__ciclo_de_vida_resgates.sql) | Acrescenta `resgate` com a chave da movimentação, estado e validade. `movimentacao.resgate_original_id` vincula uma devolução ao débito e é único. A notificação pode liberar o resgate ou ser dispensada. |
+| [V5 · Comprovantes](../../backend/src/main/resources/db/migration/V5__comprovantes_por_categoria.sql) | Acrescenta categoria e campos condicionais a `vantagem` e registra a categoria emitida em `resgate`. O corpo de cada email conserva o comprovante emitido. A categoria geral atende os dados anteriores. |
+| [V6 · Políticas](../../backend/src/main/resources/db/migration/V6__politicas_de_beneficio.sql) | Acrescenta política e parâmetros a `vantagem`, com restrições por estratégia. As vantagens anteriores usam custo fixo. A cotação é transitória e o extrato mantém a quantia efetivamente debitada. |
+
+O bloqueio pessimista do resgate serializa confirmação, cancelamento e expiração. Cancelamento e expiração registram a devolução e atualizam a conta na mesma transação. Para o envio, o worker processa uma notificação por transação, selecionada com `SKIP LOCKED`. A confirmação do SMTP para a mensagem do aluno registra o início da validade.
 
 ## Cadastros e segurança
 

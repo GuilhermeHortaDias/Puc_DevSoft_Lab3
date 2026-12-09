@@ -1,0 +1,38 @@
+@startuml
+title 2.2 · Estados da cotação no portal do aluno
+skinparam shadowing false
+skinparam defaultFontSize 14
+skinparam stateBackgroundColor #EFF6FF
+skinparam stateBorderColor #334155
+skinparam ArrowColor #334155
+skinparam linetype polyline
+
+state "Calculando" as Calculando
+state "Cotada" as Cotada
+state "Saldo insuficiente" as Insuficiente
+state "Prévia indisponível" as Indisponivel
+state "Recalculando" as Recalculando
+state "Confirmação pendente" as Pendente
+state "Aplicada" as Aplicada
+
+[*] -down-> Calculando : selecionar vantagem
+Calculando -down-> Cotada : cotação recebida\n[saldo suficiente]
+Calculando -left-> Insuficiente : cotação recebida\n[saldo insuficiente]
+Calculando -right-> Indisponivel : consulta rejeitada\nou falha de conexão
+Indisponivel -left-> Calculando : atualizar custo
+Insuficiente -right-> Calculando : atualizar custo
+Cotada -down-> Recalculando : confirmar / enviar\ncusto esperado e UUID
+Recalculando -down-> Aplicada : débito confirmado ou\nresgate anterior recuperado
+Recalculando -up-> Calculando : custo mudou ou saldo insuficiente\n/ consultar nova prévia
+Recalculando -right-> Pendente : resposta incerta / conservar\nUUID e custo esperado
+Pendente -left-> Recalculando : repetir pedido
+
+note left of Aplicada
+O extrato registra o custo efetivamente debitado.
+Consultar a prévia não movimenta a conta.
+end note
+
+legend bottom
+  Os estados representam a interação do portal. A cotação não é persistida.
+endlegend
+@enduml

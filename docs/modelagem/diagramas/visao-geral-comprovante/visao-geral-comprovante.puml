@@ -1,0 +1,74 @@
+@startuml
+title 2.4 · Visão geral da emissão de comprovantes
+skinparam shadowing false
+skinparam defaultFontSize 14
+skinparam conditionStyle InsideDiamond
+skinparam activityBackgroundColor #EFF6FF
+skinparam activityBorderColor #334155
+skinparam activityDiamondBackgroundColor #FFF7ED
+skinparam activityDiamondBorderColor #334155
+skinparam ArrowColor #334155
+
+!procedure $ref($name)
+:{{
+hide footbox
+skinparam shadowing false
+skinparam ParticipantBorderColor transparent
+skinparam ParticipantBackgroundColor transparent
+skinparam ParticipantFontColor transparent
+skinparam sequenceLifeLineBorderColor transparent
+participant " " as S
+ref over S : $name
+}};
+!endprocedure
+
+start
+partition "Cadastro da oferta" {
+  :Empresa seleciona categoria e preenche os dados;
+  :CatalogoService valida os campos da categoria;
+  if (Dados válidos?) then (sim)
+    :Aplicação grava a vantagem;
+  else (não)
+    :Empresa recebe a mensagem de validação;
+    stop
+  endif
+}
+partition "Resgate do aluno" {
+  $ref("Aluno confirma a troca · UC08")
+  if (Pedido novo e aprovado?) then (sim)
+    :MoedasService seleciona o emissor pela categoria;
+    :Emissor cria o documento da categoria
+pelo método de fábrica;
+    note right
+      **Geral** · cupom com o código
+      **Restaurante** · desconto e instruções de uso
+      **Mensalidade** · valor e identificação do aluno
+      **Produto** · item e instruções de retirada
+    end note
+    :Aplicação grava o cupom e dois emails
+com o mesmo código na transação do resgate;
+  else (não)
+    :Aplicação retorna o resgate anterior
+ou informa a recusa;
+    stop
+  endif
+}
+partition "Worker de email após o commit" {
+  $ref("EmailService seleciona uma mensagem elegível")
+  if (Resgate ainda admite email?) then (não)
+    :Worker dispensa a notificação;
+  else (sim)
+    :Worker envia o conteúdo persistido pelo SMTP;
+    if (SMTP aceitou?) then (sim)
+      :Worker registra o envio;
+      if (Mensagem do aluno?) then (sim)
+        :Aplicação libera a utilização do cupom;
+      endif
+    else (não)
+      :Worker agenda nova tentativa
+com o mesmo conteúdo;
+    endif
+  endif
+}
+stop
+@enduml

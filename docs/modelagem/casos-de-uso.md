@@ -1,10 +1,10 @@
 # Diagrama e especificação de casos de uso
 
-[Sumário](../../SUMARIO.md) · [Fonte PlantUML](diagramas/casos-de-uso.puml) · [SVG](diagramas/casos-de-uso.svg) · [PNG](diagramas/casos-de-uso.png) · [Sequências e visão geral](interacoes.md)
+[Sumário](../../SUMARIO.md) · [Fonte PlantUML](diagramas/casos-de-uso/casos-de-uso.puml) · [SVG](diagramas/casos-de-uso/casos-de-uso.svg) · [PNG](diagramas/casos-de-uso/casos-de-uso.png) · [Sequências e visão geral](interacoes.md)
 
-![Casos de uso](diagramas/casos-de-uso.svg)
+![Casos de uso](diagramas/casos-de-uso/casos-de-uso.svg)
 
-Os casos de uso representam os objetivos dos atores. A figura e os fluxos abaixo compõem este entregável. As escolhas D01–D15 estão em [requisitos e decisões](requisitos.md).
+Os casos de uso representam os objetivos dos atores na modelagem de base. As escolhas D01–D15 estão em [requisitos e decisões](requisitos.md). A cotação, a confirmação de uso e o cancelamento dos novos cupons estão nos [fluxos da Release 3](interacoes.md#lab05s01--interações-da-release-3).
 
 ## Atores e fronteira
 
@@ -15,7 +15,7 @@ Os casos de uso representam os objetivos dos atores. A figura e os fluxos abaixo
 | Empresa parceira | Cadastrar-se, autenticar-se e cadastrar vantagens |
 | Serviço de email | Participar do envio de notificações, como sistema externo de apoio |
 
-Receber um email é consequência dos fluxos de envio e resgate, não exige que seu destinatário opere uma tela. A empresa confere o cupom **presencialmente**, usando o email recebido; não foi criado um caso de uso de baixa online.
+Receber um email é consequência dos fluxos de envio e resgate. Na modelagem de base, a empresa confere o cupom presencialmente pelo email. A Release 3 acrescenta a confirmação no portal durante a troca presencial.
 
 Instituições, departamentos e professores são dados pré-cadastrados por arquivo JSON externo configurado em `INSTITUCIONAL_ARQUIVO` (D12); sua preparação é precondição de uso. O crédito semestral é comportamento interno, sem ator administrativo ou integração HTTP pública.
 

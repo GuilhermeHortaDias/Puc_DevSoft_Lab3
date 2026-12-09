@@ -91,7 +91,7 @@ end('Tempo: 1 min. Explicar MVC e a separação em camadas. Controllers recebem 
 
 start(6,'Modelo de dados','Identidade, saldo e histórico','Visão resumida das relações; o ER completo está na documentação.')
 cards([('Identidade','Usuário vincula aluno, professor ou empresa.\nAluno e professor têm instituição.'),('Moedas','Aluno e professor têm conta.\nMovimentações registram créditos, envios e resgates.'),('Benefícios','Empresa publica vantagem.\nResgate guarda cupom.\nNotificação registra o email.')],h=264)
-end('Tempo: 50 s. Referência: docs/modelagem/persistencia.md e diagramas/modelo-er.png. Aluno, professor e empresa associam o UUID de Usuario como PK e FK, sem herança JPA. O cupom fica na movimentação de resgate. A descrição e o custo resgatados são preservados no histórico.')
+end('Tempo: 50 s. Referência: docs/modelagem/persistencia.md e docs/modelagem/diagramas/modelo-er/modelo-er.png. Aluno, professor e empresa associam o UUID de Usuario como PK e FK, sem herança JPA. O cupom fica na movimentação de resgate. A descrição e o custo resgatados são preservados no histórico.')
 
 start(7,'Integridade','Uma operação, um registro consistente','Saldo, movimentação e intenção de email são confirmados juntos.')
 cards([('Saldo protegido','Bloqueio de contas e validação impedem débito acima do saldo.'),('Sem duplicidade','Uma identificação por comando evita repetir o débito ao reenviar a operação.'),('Histórico preservado','Inativação conserva cadastros e movimentações já realizadas.')])
@@ -112,7 +112,7 @@ end('Tempo: 1 min. Mostrar os endpoints em CadastrosController.java. Alunos usam
 
 start(0,'Modelagem e código','O modelo orienta a implementação','Correspondências que podem ser conferidas no repositório.')
 cards([('Classes do domínio','Usuario, Aluno e Conta aparecem no modelo e nas entidades do pacote cadastro.'),('Componentes MVC','React → controllers → services → repositories. A separação aparece no código.'),('Modelo ER','Entidades e relações acompanham as migrações SQL em db/migration.')],h=250)
-end('Tempo: 1 min 30 s. Abrir docs/modelagem/diagramas/classes.svg, componentes.svg e modelo-er.svg. Comparar Usuario, Aluno e Conta com as entidades do pacote cadastro. Mostrar o limite entre frontend e backend no diagrama de componentes. No ER, localizar conta e movimentacao, comparando com V3__moedas_vantagens_notificacoes.sql. As imagens e fontes PlantUML estão versionadas. O PDF da Sprint 1 é histórico; os modelos em docs/modelagem são os atuais.')
+end('Tempo: 1 min 30 s. Abrir os diagramas de classes, componentes e modelo ER pelo índice docs/modelagem/diagramas/README.md. Comparar Usuario, Aluno e Conta com as entidades do pacote cadastro. Mostrar o limite entre frontend e backend no diagrama de componentes. No ER, localizar conta e movimentacao, comparando com V3__moedas_vantagens_notificacoes.sql. As imagens e fontes PlantUML estão versionadas. O PDF da Sprint 1 é histórico.')
 
 start(0,'Tutorial / 1 de 4','React: da tela à requisição','Uma alteração de cadastro percorre componentes e cliente HTTP.')
 cards([('1. Localizar a tela','Abrir CadastroForm.tsx.\nIdentificar campos, estado do formulário e ação de envio.'),('2. Seguir o envio','Abrir api.ts.\nObservar os tipos de dados, a chamada HTTP e o tratamento de erro.'),('3. Observar no navegador','Editar um cadastro.\nEm Rede / Network, conferir a requisição, o status e a resposta.')],h=260)
