@@ -358,6 +358,7 @@ export default function VantagensArea({
       setSelecionada(null)
       onResgate()
     } else {
+      if (!selecionada && vantagemPendente) setSelecionada(vantagemPendente)
       atualizarCotacao()
     }
   }
